@@ -111,6 +111,7 @@ input:focus,textarea:focus,select:focus{outline:2px solid var(--red);outline-off
 .flip{font:700 clamp(26px,4vw,36px)/1.2 "Barlow Condensed",sans-serif;color:var(--red);margin:10px 0 4px}
 .kind{font-size:14px;color:var(--mute);font-weight:600}
 .hist td{font-variant-numeric:tabular-nums}
+.panel.exam{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;justify-content:space-between;border-left:5px solid var(--red)}.extime{font:700 20px/1 "Barlow Condensed",sans-serif;font-variant-numeric:tabular-nums;padding:6px 10px;border-radius:8px;background:var(--panel);border:1px solid var(--line)}.extime.low{color:var(--red);border-color:var(--red)}
 .cks{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:6px 14px}.ck{display:flex;gap:8px;align-items:flex-start;padding:5px 0;cursor:pointer}.ck input{width:18px;height:18px;margin-top:2px;accent-color:var(--red);flex:none}
 .move{margin-top:22px}.move summary{cursor:pointer;font:700 20px/1.2 "Barlow Condensed",sans-serif}.move[open] summary{margin-bottom:14px}.move input[type=file]{max-width:100%}
 .res{font:700 clamp(64px,12vw,110px)/.9 "Barlow Condensed",sans-serif}
@@ -314,6 +315,8 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"
 const shuf=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 const norm=s=>String(s).toLowerCase().replace(/[’‘`´]/g,"'").replace(/[.,!?;:"()„“…]/g,"").replace(/\s+/g," ").trim();
 const T=id=>TOPICS.find(t=>t.id===id);
+/* Prüfungsmodus: Themen der aktuellen Kurzarbeit */
+const EXAM={title:"Kurzarbeit",topics:["comm","bls","xabcde","stroke","gcs","modals"]};
 const ROMAN={I:1,II:2,III:3,IV:4,V:5,VI:6,VII:7,VIII:8,IX:9,X:10,XI:11,XII:12};
 const nowLs=[...new Set(TOPICS.filter(t=>t.year==="now").map(t=>t.lesson))].sort((a,b)=>(ROMAN[a]||0)-(ROMAN[b]||0));
 const NOWL="Lesson "+(nowLs.length>1?nowLs[0]+"–"+nowLs[nowLs.length-1]:nowLs[0]);
@@ -576,32 +579,38 @@ function startEndless(title,pool){
 function cur(){return S.queue[S.i]}
 function renderQ(){
   const it=cur(),t=T(it.t),n=S.queue.length;
-  const head=`<div class=qhead><div><h3 style="margin:0">${esc(S.title)}</h3><span class="muted small">${esc(t.short)} · ${t.year==="now"?"dieses Jahr":"letztes Jahr"}</span></div><div class=row>${S.endless?`<span class=muted>∞ · ${S.res.length} beantwortet</span><button class="btn y" data-act=quit>Beenden</button>`:`<span class=muted>${S.i+1} / ${n}</span><button class="btn alt" data-act=quit>Beenden</button>`}</div></div>${S.endless?"":`<div class=prog><i style="width:${100*S.i/n}%"></i></div>`}`;
+  const ex=S.mode==="exam";
+  const head=`<div class=qhead><div><h3 style="margin:0">${esc(S.title)}</h3><span class="muted small">${ex?esc(SEC[it.sec])+" · "+esc(t.short):esc(t.short)+" · "+(t.year==="now"?"dieses Jahr":"letztes Jahr")}</span></div><div class=row>${ex?`<span class=muted>${S.i+1} / ${n}</span>${S.deadline?`<span class=extime id=extime>${fmtClock(S.deadline-Date.now())}</span>`:""}<button class="btn y" data-act=quit>Abgeben</button>`:S.endless?`<span class=muted>∞ · ${S.res.length} beantwortet</span><button class="btn y" data-act=quit>Beenden</button>`:`<span class=muted>${S.i+1} / ${n}</span><button class="btn alt" data-act=quit>Beenden</button>`}</div></div>${S.endless?"":`<div class=prog><i style="width:${100*S.i/n}%"></i></div>`}`;
   let body="";
   if(it.k==="card"){const front=it.dir==="en"?it.en:it.de,back=it.dir==="en"?it.de:it.en;
     body=`<div class=kind>Karteikarte · ${it.dir==="en"?"Was heißt das auf Deutsch?":"Wie heißt das auf Englisch?"}</div><div class=qtext>${esc(front)}</div><div id=back hidden><div class=flip>${esc(back)}</div><p class=muted>Warst du richtig?</p><div class=row><button class=btn data-act=card data-ok=1>Gewusst</button><button class="btn alt" data-act=card data-ok=0>Nicht gewusst</button></div></div><div class=row id=showrow><button class="btn y" data-act=flip>Umdrehen</button></div>`}
   else if(it.k==="vmc"||it.k==="mc"||it.k==="gcs"){
     body=`<div class=kind>${it.k==="vmc"?(it.dir==="en"?"Was bedeutet …":"Wie heißt es auf Englisch?"):it.k==="gcs"?"GCS-Rechnung":"Auswahl"}</div><div class=qtext>${esc(it.q)}</div><div class=opts>${it.opts.map((o,j)=>`<button class=opt data-act=pick data-j=${j}>${esc(o)}</button>`).join("")}</div>`}
   else if(it.k==="gap"){
-    body=`<div class=kind>Lückentext · Hinweis: ${esc(it.hint)}</div><div class=qtext>${esc(it.q).replace("___","<span style='color:var(--red)'>_____</span>")}</div><form id=gapf class=row><input type=text id=gapin autocomplete=off autocapitalize=off spellcheck=false placeholder="Fehlendes Wort" style="flex:1 1 220px"><button class=btn>Prüfen</button></form>`}
+    body=`<div class=kind>Lückentext · Hinweis: ${esc(it.hint)}</div><div class=qtext>${esc(it.q).replace("___","<span style='color:var(--red)'>_____</span>")}</div><form id=gapf class=row><input type=text id=gapin autocomplete=off autocapitalize=off spellcheck=false placeholder="Fehlendes Wort" style="flex:1 1 220px"><button class=btn>${ex?"Weiter":"Prüfen"}</button></form>`}
+  else if(it.k==="vtype"){
+    body=`<div class=kind>Wie heißt das auf Englisch?</div><div class=qtext>${esc(it.de)}</div><form id=vtf class=row><input type=text id=vtin autocomplete=off autocapitalize=off spellcheck=false placeholder="Englisch" style="flex:1 1 220px"><button class=btn>Weiter</button></form>`}
+  else if(it.k==="trans"&&ex){
+    body=`<div class=kind>Übersetze ins Englische (2 Punkte)</div><div class=qtext>${esc(it.de)}</div><textarea id=trin rows=3 placeholder="Deine Übersetzung"></textarea><div class=row style="margin-top:10px"><button class=btn data-act=exnext>Weiter</button></div>`}
   else if(it.k==="trans"){
     body=`<div class=kind>Übersetze ins Englische</div><div class=qtext>${esc(it.de)}</div><textarea id=trin rows=3 placeholder="Deine Übersetzung"></textarea><div class=row style="margin-top:10px"><button class=btn data-act=trshow>Lösung zeigen</button></div><div id=trres></div>`}
   view(`<div class=q>${head}<div class=qcard>${body}<div id=fb></div></div></div>`);
-  setTimeout(()=>{$("#gapin")?.focus()},30);
+  setTimeout(()=>{($("#gapin")||$("#vtin")||(ex?$("#trin"):null))?.focus()},30);
 }
 function feedback(ok,extra){
   const it=cur();
   const right=it.k==="gap"?it.a.split("/")[0]:it.k==="card"?"":it.right;
-  if(S.mode==="test"){next();return}
+  if(S.mode==="test"||S.mode==="exam"){next();return}
   $("#fb").innerHTML=`<div class="fb ${ok?"ok":"bad"}"><b>${ok?"Richtig!":"Nicht ganz."}</b>${!ok&&right?` Richtig ist: <b>${esc(right)}</b>`:""}${extra?`<div>${extra}</div>`:""}${it.ex?`<div class="small" style="margin-top:4px">${esc(it.ex)}</div>`:""}</div><div class=row style="margin-top:12px"><button class=btn data-act=next id=nextb>Weiter</button></div>`;
   $("#nextb").focus();
 }
 function answer(ok,given){
   const it=cur();S.res.push({it,ok,given});grade(it.id,ok);
-  if(!ok&&S.mode!=="test"&&!S.again.has(it.id)){S.again.add(it.id);S.queue.push(prep(ITEMS.find(x=>x.id===it.id),S.mode))}
+  if(!ok&&S.mode!=="test"&&S.mode!=="exam"&&!S.again.has(it.id)){S.again.add(it.id);S.queue.push(prep(ITEMS.find(x=>x.id===it.id),S.mode))}
 }
 function next(){S.i++;if(S.endless&&S.i>=S.queue.length-1)S.queue.push(...endlessBatch());if(S.i>=S.queue.length)finish();else renderQ()}
 function finish(){
+  if(S.mode==="exam"){examReview();return}
   const res=S.res.filter(r=>autoGradable(r.it)),ok=res.filter(r=>r.ok).length,tot=res.length;
   const pct=tot?Math.round(100*ok/tot):0;
   if(S.mode==="test"){
@@ -630,7 +639,7 @@ function vStart(){
       <h3>Heute fällig</h3>
       <div class=big>${due.length}</div>
       <p class=muted>${due.length?`Karten zum Wiederholen, davon ${dn} aus diesem Jahr.`:seen?"Alles wiederholt. Lern neue Karten oder mach einen Test.":"Du startest frisch. Fang mit einem Thema von "+NOWL+" an."}</p>
-      <div class=row>${due.length?`<button class=btn data-act=review>Wiederholen</button>`:`<button class=btn data-act=newcards>Neue Karten lernen</button>`}<button class="btn y" data-act=quicktest>Test starten</button></div>
+      <div class=row>${due.length?`<button class=btn data-act=review>Wiederholen</button>`:`<button class=btn data-act=newcards>Neue Karten lernen</button>`}<button class="btn y" data-act=quicktest>Test starten</button><button class="btn alt" data-act=endlessnow>Endlos lernen</button></div>
     </div>
     ${timePanel()}
     <div class=panel style="margin-top:16px">
@@ -686,8 +695,57 @@ function vWiederholen(){
    <div class=panel><h3>Endlos lernen</h3><p class=muted>Läuft, bis du auf „Beenden“ tippst. Falsche und fällige Aufgaben kommen zuerst.</p><div class=row><button class="btn y" data-act=endlessnow>Dieses Jahr</button><button class="btn alt" data-act=endlessall>Alles</button></div></div>
    <div class=panel><h3>Nebenbei: letztes Jahr</h3><p class=muted>Gemischte Runde mit 12 Aufgaben aus Lesson I–V, als Stütze für die neuen Themen.</p><button class="btn alt" data-act=oldmix>Runde starten</button></div>
   </div>`)}
+/* ---------- Prüfungsmodus (Kurzarbeit) ---------- */
+const SEC={A:"Teil A · Vokabeln",B:"Teil B · Lückentext",C:"Teil C · Auswahl",D:"Teil D · Übersetzen"};
+const fmtClock=ms=>{const s=Math.max(0,Math.ceil(ms/1e3));return Math.floor(s/60)+":"+String(s%60).padStart(2,"0")};
+function vAnswers(en){const out=new Set(),add=x=>{x=norm(x);if(x){out.add(x);out.add(x.replace(/^to /,""))}};
+  add(en);add(en.replace(/\([^)]*\)/g," "));(en.match(/\(([^)]*)\)/g)||[]).forEach(m=>add(m.slice(1,-1)));en.split(/\s*[\/;,]\s*/).forEach(add);return out}
+function spread(items,n){const by={};shuf(items).forEach(i=>(by[i.t]=by[i.t]||[]).push(i));const ks=shuf(Object.keys(by)),out=[];let k=0;
+  while(out.length<n&&ks.some(t=>by[t].length)){const t=ks[k++%ks.length];if(by[t].length)out.push(by[t].shift())}return out}
+function buildExam(tids){const its=ITEMS.filter(i=>tids.includes(i.t));
+  return [...spread(its.filter(i=>i.k==="vocab"),8).map(i=>({...i,k:"vtype",sec:"A"})),
+    ...spread(its.filter(i=>i.k==="gap"),6).map(i=>({...i,sec:"B"})),
+    ...spread(its.filter(i=>i.k==="mc"||i.k==="gcs"),6).map(i=>({...prep(i,"exam"),sec:"C"})),
+    ...spread(its.filter(i=>i.k==="trans"),4).map(i=>({...i,sec:"D"}))]}
+function vPruefung(){setNav("#test");
+  const hist=P.tests.filter(x=>String(x.title).startsWith(EXAM.title));
+  view(`<p><a href="#test" style="color:var(--red)">← Test</a></p><h2>Prüfungsmodus: ${esc(EXAM.title)}</h2><p class=muted style="margin-top:-6px">Wie in der echten Kurzarbeit: kein Feedback während der Prüfung, Vokabeln und Sätze schreibst du selbst. Am Ende gibt es Punkte, eine Richtwert-Note und alle Fehler mit Lösung.</p>
+  <div class=grid2 style="grid-template-columns:minmax(0,7fr) minmax(0,5fr);margin-top:16px"><div class=panel><h3>Themen der Kurzarbeit</h3><div class=cks>${TOPICS.filter(t=>t.year==="now"||EXAM.topics.includes(t.id)).map(t=>`<label class=ck><input type=checkbox name=ext value="${t.id}" ${EXAM.topics.includes(t.id)?"checked":""}><span>${esc(t.short)} <span class="muted small">L ${t.lesson}</span></span></label>`).join("")}</div></div>
+  <div class=panel><h3>Aufbau</h3><p class=small>Teil A · 8 Vokabeln Deutsch → Englisch (je 1 P.)<br>Teil B · 6 Lückentexte (je 1 P.)<br>Teil C · 6 Auswahlfragen (je 1 P.)<br>Teil D · 4 Sätze übersetzen (je 2 P., bewertest du am Ende selbst mit der Musterlösung)<br><b>zusammen 28 Punkte</b></p>
+  <label class=small for=extm>Zeit</label><select id=extm><option value=30>30 Minuten</option><option value=45>45 Minuten</option><option value=20>20 Minuten</option><option value=0>ohne Zeitlimit</option></select>
+  <button class="btn y" data-act=exstart style="margin-top:12px;width:100%">Prüfung starten</button><p class="muted small" id=exmsg style="margin:8px 0 0"></p></div></div>
+  <h3 style="margin-top:26px">Deine Probe-Kurzarbeiten</h3>${hist.length?`<div class=scroll><table class=hist><thead><tr><th>Datum</th><th>Punkte</th><th>%</th></tr></thead><tbody>${hist.map(x=>`<tr><td>${new Date(x.d).toLocaleDateString("de-DE")}</td><td>${x.ok} / ${x.tot}</td><td><b>${Math.round(100*x.ok/x.tot)}</b></td></tr>`).join("")}</tbody></table></div>`:`<p class=muted>Noch keine gemacht.</p>`}`)}
+function startExam(){const tids=[...document.querySelectorAll("input[name=ext]:checked")].map(x=>x.value);
+  if(!tids.length){$("#exmsg").textContent="Wähle mindestens ein Thema aus.";return}
+  const q=buildExam(tids),mins=+($("#extm")?.value||0);
+  S={title:EXAM.title+" (Probe)",mode:"exam",queue:q,i:0,done:false,res:[],again:new Set(),deadline:mins?Date.now()+mins*6e4:0,started:Date.now()};
+  location.hash="#session";renderQ()}
+setInterval(()=>{if(!S||S.mode!=="exam"||S.done||!S.deadline||location.hash!=="#session")return;const left=S.deadline-Date.now(),el=$("#extime");
+  if(el){el.textContent=fmtClock(left);el.classList.toggle("low",left<5*6e4)}if(left<=0){S.timeUp=true;finish()}},500);
+function examReview(){S.done=true;S.ended=Date.now();const got=new Map(S.res.map(r=>[r.it.id,r]));
+  S.items=S.queue.map(it=>{const r=got.get(it.id);return {it,given:r?r.given:"",ok:r?!!r.ok:false,answered:!!r,pts:0}});
+  const tr=S.items.filter(x=>x.it.k==="trans"&&x.given);S.tr=tr;if(!tr.length){examResult();return}
+  view(`<div class=q><h2>Teil D selbst bewerten</h2>${S.timeUp?`<div class="fb bad" style="margin-bottom:12px"><b>Die Zeit ist abgelaufen.</b> Nicht beantwortete Aufgaben zählen 0 Punkte.</div>`:""}<p class=muted>Vergleiche deine Übersetzung mit der Musterlösung. Andere richtige Formulierungen zählen auch. 2 Punkte = richtig · 1 Punkt = kleiner Fehler · 0 Punkte = falsch.</p>
+  ${tr.map((x,j)=>`<div class=panel style="margin-top:14px"><div class=kind>${esc(x.it.de)}</div><p style="margin:8px 0"><span class=muted>Deine Lösung:</span> <b>${esc(x.given)}</b></p><p style="margin:8px 0"><span class=muted>Musterlösung:</span> <b>${esc(x.it.en)}</b></p><div class=row>${[2,1,0].map(pt=>`<label class=ck><input type=radio name="tr${j}" value=${pt}><span>${pt} ${pt===1?"Punkt":"Punkte"}</span></label>`).join("")}</div></div>`).join("")}
+  <p id=trmsg class=small style="color:var(--red)"></p><button class=btn data-act=exrate style="margin-top:8px">Auswertung anzeigen</button></div>`);window.scrollTo(0,0)}
+function examRate(){const vals=S.tr.map((x,j)=>document.querySelector(`input[name="tr${j}"]:checked`));
+  if(vals.some(v=>!v)){$("#trmsg").textContent="Bitte bewerte jeden Satz.";return}
+  S.tr.forEach((x,j)=>{x.pts=+vals[j].value;grade(x.it.id,x.pts===2)});examResult()}
+function examResult(){let pts=0,max=0;const sec={},by={},bad=[];
+  S.items.forEach(x=>{const mx=x.it.k==="trans"?2:1,p=x.it.k==="trans"?x.pts:(x.ok?1:0);pts+=p;max+=mx;
+    const a=sec[x.it.sec]=sec[x.it.sec]||[0,0];a[0]+=p;a[1]+=mx;const b=by[x.it.t]=by[x.it.t]||[0,0];b[0]+=p;b[1]+=mx;if(p<mx)bad.push({x,p,mx})});
+  const pct=max?Math.round(100*pts/max):0,note=pct>=92?1:pct>=81?2:pct>=67?3:pct>=50?4:pct>=30?5:6,used=Math.round((S.ended-S.started)/6e4);
+  P.tests.unshift({d:Date.now(),title:S.title,ok:pts,tot:max,by});P.tests=P.tests.slice(0,30);save();
+  const qOf=it=>it.k==="vtype"?it.de:it.k==="trans"?it.de:it.q,rOf=it=>it.k==="vtype"?it.en:it.k==="gap"?it.a.split("/")[0]:it.k==="trans"?it.en:it.right;
+  const rows=o=>Object.entries(o).map(([k,v])=>`<div class=row style="justify-content:space-between;border-bottom:1px solid var(--line);padding:6px 0"><span>${esc(k)}</span><b>${v[0]} / ${v[1]}</b></div>`).join("");
+  view(`<div class=q><h2>${esc(S.title)} – Ergebnis</h2>${S.timeUp?`<div class="fb bad" style="margin-bottom:12px">Die Zeit ist abgelaufen. Nicht beantwortete Aufgaben zählen 0 Punkte.</div>`:""}
+  <div class=grid2 style="grid-template-columns:minmax(0,1fr) minmax(0,1fr)"><div class=panel><div class=res style="color:${pct>=67?"var(--grn)":"var(--red)"}">${pct} %</div><p><b>${pts} von ${max} Punkten</b> · Richtwert Note <b>${note}</b><br><span class=muted>Bearbeitungszeit ${used} min</span></p>
+  <div class=row><button class="btn y" data-go="#pruefung">Neue Probe-Kurzarbeit</button><button class="btn alt" data-act=wrong>Fehler üben</button></div></div>
+  <div class=panel><h3>Nach Teil</h3>${rows(Object.fromEntries(Object.entries(sec).map(([k,v])=>[SEC[k],v])))}<h3 style="margin-top:14px">Nach Thema</h3>${rows(Object.fromEntries(Object.entries(by).map(([k,v])=>[T(k).short,v])))}</div></div>
+  <h3 style="margin-top:26px">Deine Fehler</h3>${bad.map(({x,p,mx})=>`<div class="fb bad"><div class=small>${esc(SEC[x.it.sec])} · ${p} / ${mx} P.</div><div>${esc(qOf(x.it))}</div><div class=small>Deine Antwort: ${esc(x.answered?(x.given||"–"):"nicht beantwortet")} · Richtig: <b>${esc(rOf(x.it))}</b></div></div>`).join("")||"<p>Keine Fehler. Stark!</p>"}</div>`);window.scrollTo(0,0)}
 function vTest(){
   view(`<h2>Lernerfolgskontrolle</h2><p class=muted style="margin-top:-6px">15 Fragen, automatisch ausgewertet. Erst am Ende siehst du Ergebnis, Richtwert-Note und deine Fehler.</p>
+  <div class="panel exam" style="margin-top:16px"><div><h3 style="margin:0">Prüfungsmodus: ${esc(EXAM.title)}</h3><p class=muted style="margin:6px 0 0">${esc(EXAM.topics.map(id=>T(id).short).join(" · "))} · mit Zeitlimit, ohne Hilfe, Punkte und Note am Ende</p></div><button class="btn y" data-go="#pruefung">Zur Prüfung</button></div>
   <div class=cards style="margin-top:16px">
    <div class="panel"><h3>Dieses Jahr</h3><p class=muted>Nur ${NOWL}: ${esc(TOPICS.filter(t=>t.year==="now").map(t=>t.short).join(", "))}.</p><button class=btn data-act=test data-s=now>Start</button></div>
    <div class="panel"><h3>Gemischt 70 / 30</h3><p class=muted>11 Fragen aus diesem Jahr, 4 aus dem letzten Jahr.</p><button class="btn y" data-act=test data-s=mix>Start</button></div>
@@ -711,7 +769,7 @@ function route(){
   if(h==="#session"){location.hash="#start";return}
   if(h.startsWith("#thema-")){setNav("#lernen");vTopic(h.slice(7));return}
   setNav(h);
-  ({"#lernen":vLernen,"#wiederholen":vWiederholen,"#test":vTest,"#klasse":vKlasse}[h]||vStart)();
+  ({"#lernen":vLernen,"#wiederholen":vWiederholen,"#test":vTest,"#pruefung":vPruefung,"#klasse":vKlasse}[h]||vStart)();
   window.scrollTo(0,0);
 }
 addEventListener("hashchange",route);
@@ -723,10 +781,12 @@ function mixSave(){const v=[...document.querySelectorAll("input[name=mixt]:check
 document.addEventListener("change",e=>{if(e.target.name==="mixt")mixSave()});
 document.addEventListener("submit",e=>{
   if(e.target.id==="loginf"){e.preventDefault();login($("#namein").value);return}
+  if(e.target.id==="vtf"){e.preventDefault();const it=cur(),inp=$("#vtin");if(!inp||inp.disabled)return;inp.disabled=true;
+    const v=norm(inp.value).replace(/^to /,""),ok=!!v&&vAnswers(it.en).has(v);answer(ok,inp.value.trim());next();return}
   if(e.target.id!=="gapf")return;e.preventDefault();
   const it=cur(),inp=$("#gapin");if(!inp||inp.disabled)return;
   const val=inp.value,ok=it.a.split("/").map(norm).includes(norm(val));
-  if(!val.trim())return;inp.disabled=true;answer(ok,val);
+  if(!val.trim()&&S.mode!=="exam")return;inp.disabled=true;answer(ok,val);
   inp.style.borderColor=ok?"var(--grn)":"var(--red)";feedback(ok);
 });
 document.addEventListener("click",e=>{
@@ -742,7 +802,7 @@ document.addEventListener("click",e=>{
     $("#trres").innerHTML=`<div class="fb info"><div class=kind>Musterlösung</div><b>${esc(it.en)}</b></div><p class=muted>Wie gut war deine Übersetzung?</p><div class=row><button class=btn data-act=trrate data-ok=1>Richtig</button><button class="btn alt" data-act=trrate data-ok=0>Falsch / unsicher</button></div>`}
   else if(a==="trrate"){answer(b.dataset.ok==="1",$("#trin").value);next()}
   else if(a==="next")next();
-  else if(a==="quit"){if(S.endless&&S.res.length){finish();return}S.done=true;location.hash="#start"}
+  else if(a==="quit"){if(S.mode==="exam"){if(confirm("Prüfung jetzt abgeben? Nicht beantwortete Aufgaben zählen 0 Punkte."))finish();return}if(S.endless&&S.res.length){finish();return}S.done=true;location.hash="#start"}
   else if(a==="review"){const d=dueItems().sort((x,y)=>rec(x.id).due-rec(y.id).due);const n=d.filter(isNow).slice(0,18),o=d.filter(i=>!isNow(i)).slice(0,7);startSession("Wiederholung",shuf([...n,...o]),"review")}
   else if(a==="wrong")startSession("Fehler üben",shuf(wrongItems()).slice(0,20),"review");
   else if(a==="newcards")startSession("Neue Karten · "+NOWL,shuf(ITEMS.filter(i=>isNow(i)&&!rec(i.id))).slice(0,12),"practice");
@@ -754,6 +814,9 @@ document.addEventListener("click",e=>{
   else if(a==="test"){const x=buildTest(b.dataset.s,$("#tsel")?.value);startSession(x.title,x.items,"test")}
   else if(a==="quicktest"){const x=buildTest("mix");startSession(x.title,x.items,"test")}
   else if(a==="retest"){location.hash="#test"}
+  else if(a==="exstart")startExam();
+  else if(a==="exnext"){if(!S||S.done)return;S.res.push({it,ok:false,given:$("#trin").value.trim()});next()}
+  else if(a==="exrate")examRate();
   else if(a==="theme"){const n=curTheme()==="dark"?"light":"dark";document.documentElement.dataset.theme=n;try{localStorage.setItem("met-theme",n)}catch(e){}drawThemeBtn()}
   else if(a==="endless")startEndless("Endlos: "+T(b.dataset.t).short,itemsOf(b.dataset.t));
   else if(a==="endlessnow")startEndless("Endlos: dieses Jahr",ITEMS.filter(isNow));
