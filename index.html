@@ -1,0 +1,724 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Medical English Trainer</title>
+<meta name="description" content="Medical English für Notfallsanitäter: Lernen, Wiederholen, Tests und Lernzeit.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday study tool for paramedic trainees
+   IDEA the rescue vehicle: signal red livery, hi-vis yellow marks, condensed vehicle lettering
+   PICTURE the "Lagebild": a mastery bar per topic, this year in red, last year quiet
+   COLOUR white ground, ink near-black, signal red lead, hi-vis yellow accent, green for correct
+   TYPE Barlow Condensed 700 + Barlow
+   LAYOUT red band with title + tabs; start: today panel left, Lagebild right; phone stacks */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#121315);--ink:light-dark(#17181c,#eceef1);--mute:light-dark(#5d6270,#a3a8b3);--line:light-dark(#e3e5ea,#2b2e34);--panel:light-dark(#f6f7f9,#1b1d21);--red:light-dark(#c4122f,#e0334d);--redd:light-dark(#9e0e25,#7d0b1d);--band:light-dark(#c4122f,#7d0b1d);--yel:#ffd21f;--grn:light-dark(#1d7f46,#3fbf75);--grnbg:light-dark(#e7f5ec,#173322);--redbg:light-dark(#fbe9ec,#3a1820);--quiet:light-dark(#8b909c,#6d727d)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Barlow,system-ui,sans-serif;overflow-x:clip;margin:0}
+.wrap{padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.inner{max-width:1180px;margin:0 auto}
+header{background:var(--band);color:#fff;margin-top:calc(-1*env(safe-area-inset-top,0px));padding-top:calc(env(safe-area-inset-top,0px) + 22px)}
+header .top{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:8px 24px}
+h1{font:700 clamp(32px,5vw,48px)/1.02 "Barlow Condensed",sans-serif;letter-spacing:-.01em;margin:0}
+.sub{margin:6px 0 0;opacity:.92}
+.stripe{height:10px;background:repeating-linear-gradient(-45deg,var(--yel) 0 18px,var(--band) 18px 36px);margin-top:18px}
+.who{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;font-size:15px}
+.wbtn{font:600 14px/1 Barlow,sans-serif;color:#fff;background:transparent;border:1.5px solid rgba(255,255,255,.7);border-radius:8px;padding:9px 12px;cursor:pointer}
+.wbtn:hover{background:rgba(255,255,255,.14)}
+.tmr{display:inline-flex;align-items:center;gap:7px;font-variant-numeric:tabular-nums}
+.dot{width:10px;height:10px;border-radius:50%;background:rgba(255,255,255,.4);flex:none}
+.dot.on{background:var(--yel);box-shadow:0 0 0 3px rgba(255,210,31,.3)}
+.tstats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.tstats div{display:flex;flex-direction:column}
+.tstats b{font:700 26px/1.1 "Barlow Condensed",sans-serif;white-space:nowrap}
+.week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin-top:14px}
+.wd{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:13px;color:var(--mute)}
+.wcol{height:70px;width:100%;max-width:34px;background:var(--line);border-radius:5px;display:flex;align-items:flex-end;overflow:hidden}
+.wcol i{display:block;width:100%;background:var(--quiet)}
+.wcol i.today{background:var(--red)}
+.plist{display:grid;gap:8px}
+.prow{display:flex;gap:8px;align-items:stretch}
+.prow .pname{flex:1;text-align:left}
+.xbtn{font:600 14px/1 Barlow,sans-serif;color:var(--red);background:transparent;border:1.5px solid var(--line);border-radius:9px;padding:10px 12px;cursor:pointer;min-height:44px}
+.xbtn:hover{border-color:var(--red);background:var(--redbg)}
+.klasse td{vertical-align:middle;white-space:nowrap}
+.klasse td:first-child{white-space:normal}
+.mbar{display:inline-block;width:60px;height:8px;background:var(--line);border-radius:4px;overflow:hidden;vertical-align:middle}
+.mbar i{display:block;height:100%;background:var(--red)}
+@media(max-width:600px){.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flex;justify-content:space-between;gap:12px;border:0;padding:3px 0}.stack td::before{content:attr(data-l);color:var(--mute)}}
+nav{display:flex;flex-wrap:wrap;gap:4px;margin-top:16px}
+nav a{color:#fff;text-decoration:none;font:600 17px/1 "Barlow Condensed",sans-serif;padding:11px 14px;border-radius:8px 8px 0 0;letter-spacing:.01em}
+nav a:hover{background:rgba(255,255,255,.14)}
+nav a.on{background:var(--bg);color:var(--ink)}
+main{padding-block:28px 56px}
+h2{font:700 30px/1.1 "Barlow Condensed",sans-serif;margin:0 0 12px}
+h3{font:700 21px/1.15 "Barlow Condensed",sans-serif;margin:0 0 8px}
+.grid2{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:28px;align-items:start}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:20px}
+.big{font:700 clamp(56px,9vw,88px)/.95 "Barlow Condensed",sans-serif;color:var(--red)}
+.btn{font:600 16px/1 Barlow,sans-serif;border:0;border-radius:9px;padding:13px 18px;min-height:46px;cursor:pointer;background:var(--red);color:#fff}
+.btn:hover{background:var(--redd)}
+.btn.alt{background:transparent;color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--line)}
+.btn.alt:hover{box-shadow:inset 0 0 0 1.5px var(--ink)}
+.btn.y{background:var(--yel);color:#17181c}
+.btn:disabled{opacity:.45;cursor:default}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.muted{color:var(--mute)}
+.small{font-size:14px}
+.lage .t{display:grid;grid-template-columns:minmax(0,1fr) 48px;gap:4px 12px;align-items:center;padding:7px 0;border-bottom:1px solid var(--line);cursor:pointer}
+.lage .t:hover .name{text-decoration:underline}
+.lage .name{font-weight:600;line-height:1.25}
+.lage .bar{grid-column:1/-1;height:12px;background:var(--line);border-radius:6px;overflow:hidden}
+.lage .bar i{display:block;height:100%;background:var(--red);border-radius:6px}
+.lage .old .bar i{background:var(--quiet)}
+.lage .pct{text-align:right;font-variant-numeric:tabular-nums;font-weight:600}
+.tag{display:inline-block;font:600 13px/1 Barlow,sans-serif;padding:5px 8px;border-radius:5px;background:var(--yel);color:#17181c;vertical-align:middle}
+.tag.g{background:var(--line);color:var(--ink)}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:14px}
+.tc{border:1px solid var(--line);border-radius:12px;padding:16px;cursor:pointer;background:var(--bg);text-align:left;color:var(--ink);font:inherit}
+.tc:hover{border-color:var(--red)}
+.tc.now{border-left:6px solid var(--red)}
+.tc b{display:block;font:700 20px/1.15 "Barlow Condensed",sans-serif;margin-bottom:4px}
+.notes section{margin-bottom:22px}
+.notes li{margin:3px 0}
+.notes .en{font-weight:600}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%}
+td,th{padding:7px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{font-size:14px;color:var(--mute);font-weight:600}
+input[type=text],input[type=search],textarea,select{font:16px Barlow,sans-serif;padding:11px 12px;border:1.5px solid var(--line);border-radius:9px;background:var(--bg);color:var(--ink);width:100%}
+input:focus,textarea:focus,select:focus{outline:2px solid var(--red);outline-offset:1px}
+.q{max-width:760px;margin:0 auto}
+.qhead{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:12px}
+.prog{height:8px;background:var(--line);border-radius:4px;overflow:hidden;margin-bottom:18px}
+.prog i{display:block;height:100%;background:var(--red)}
+.qcard{border:1px solid var(--line);border-radius:14px;padding:clamp(18px,4vw,32px);background:var(--panel)}
+.qtext{font:600 clamp(22px,3.4vw,30px)/1.25 Barlow,sans-serif;margin:6px 0 18px}
+.opts{display:grid;gap:10px}
+.opt{font:500 17px/1.3 Barlow,sans-serif;text-align:left;padding:14px 16px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+.opt:hover{border-color:var(--ink)}
+.opt.ok{border-color:var(--grn);background:var(--grnbg)}
+.opt.bad{border-color:var(--red);background:var(--redbg)}
+.fb{margin-top:16px;padding:14px 16px;border-radius:10px}
+.fb.ok{background:var(--grnbg);border-left:5px solid var(--grn)}
+.fb.bad{background:var(--redbg);border-left:5px solid var(--red)}
+.fb.info{background:var(--bg);border-left:5px solid var(--yel)}
+.flip{font:700 clamp(26px,4vw,36px)/1.2 "Barlow Condensed",sans-serif;color:var(--red);margin:10px 0 4px}
+.kind{font-size:14px;color:var(--mute);font-weight:600}
+.hist td{font-variant-numeric:tabular-nums}
+.move{margin-top:22px}.move summary{cursor:pointer;font:700 20px/1.2 "Barlow Condensed",sans-serif}.move[open] summary{margin-bottom:14px}.move input[type=file]{max-width:100%}
+.res{font:700 clamp(64px,12vw,110px)/.9 "Barlow Condensed",sans-serif}
+footer{border-top:1px solid var(--line);padding-block:18px 28px;font-size:14px;color:var(--mute)}
+@media(max-width:860px){.grid2{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){nav a{padding:10px 9px;font-size:16px}td,th{padding:6px 5px;font-size:14px}}
+</style>
+</head>
+<body>
+<header class="wrap"><div class="inner">
+  <div class="top">
+    <div>
+      <h1>Medical English Trainer</h1>
+      <p class="sub">Schwerpunkt Lesson VI (dieses Jahr) · Lesson I–V zum Wiederholen und Nachschlagen</p>
+    </div>
+    <div class=who id=who></div>
+  </div>
+  <nav id="nav">
+    <a href="#start">Start</a><a href="#lernen">Lernen</a><a href="#wiederholen">Wiederholen</a><a href="#test">Test</a><a href="#klasse">Klasse</a>
+  </nav>
+</div></header>
+<div class="stripe"></div>
+<main class="wrap"><div class="inner" id="view"></div></main>
+<footer class="wrap"><div class="inner" id="foot">Fortschritt wird gespeichert …</div></footer>
+
+<script>
+{
+/* ---------- Inhalte aus den Unterlagen ---------- */
+const TOPICS=[
+{id:"bls",year:"now",lesson:"VI",title:"BLS & Reanimation – was sage ich?",short:"BLS / CPR / AED",
+notes:[["Chain of Survival",["<span class=en>Early recognition and call for help</span> – to prevent cardiac arrest","<span class=en>Early CPR</span> – to buy time","<span class=en>Early defibrillation</span> – to restart the heart","<span class=en>Post resuscitation care</span> – to restore quality of life"]],
+["Ankunft am Einsatzort",["Before approaching the casualty, always make sure the scene is safe.","4S der Einsatztaktik: <span class=en>scene, safety, situation, support</span>","→ Ensure your own safety → first impression of the scene → main symptoms"]],
+["Ansprechbarkeit prüfen",["<span class=en>Sir/Madam, are you OK?</span> (tap on the shoulder)","<span class=en>Can you hear me, sir?</span>","<span class=en>Just move your hand or blink if you can hear me!</span>","Opens eyes or other gesture → <b>responsive</b> (ansprechbar). Unconscious, unresponsive, not breathing → <b>start CPR</b>"]],
+["CPR – was sage ich den Angehörigen?",["He/She is not responding. I need to start CPR / chest compressions!","<b>I might break a rib or cause internal bleeding … but I need to get his heart going again!</b>","The emergency doctor is on their way!","Can you get all his/her medical information ready for us, please!"]],
+["AED – was sage ich?",["<b>We will give/deliver/administer electric shocks …</b>","… to establish / to get a regular heartbeat. … to get his heart beating normally again. … to try and restart his/her heart.","Rhythm not shockable (asystole/PEA): <b>Electric shocks would not help / would make his/her condition worse!</b> CPR and a combination of medications are the best choice here."]],
+["Sehr kranke, alte oder unheilbar kranke Patienten",["<b>Is there a DNR order?</b> (Do Not Resuscitate – Anordnung zum Verzicht auf Wiederbelebung)","Would you know if there is some type of <b>living will</b>? (Patientenverfügung)"]]],
+vocab:["responsive|ansprechbar","unresponsive|nicht ansprechbar","unconscious|bewusstlos","casualty|Verletzte(r), Betroffene(r)","scene|Einsatzort, Unfallort","to ensure your own safety|Eigenschutz sicherstellen","to check for responsiveness|Ansprechbarkeit prüfen","to tap on the shoulder|auf die Schulter tippen","to blink|blinzeln","CPR|Herz-Lungen-Wiederbelebung","chest compressions|Herzdruckmassage","cardiac arrest|Herzstillstand","Chain of Survival|Rettungskette","post resuscitation care|Postreanimationsbehandlung","to buy time|Zeit gewinnen","rib|Rippe","internal bleeding|innere Blutung","to deliver electric shocks|Stromstöße abgeben","regular heartbeat|regelmäßiger Herzschlag","shockable rhythm|schockbarer Rhythmus","terminally ill|unheilbar krank","DNR order|Anordnung zum Verzicht auf Wiederbelebung","living will|Patientenverfügung","emergency doctor|Notarzt, Notärztin"],
+gaps:[["Before approaching the casualty, always make sure the scene is ___.","safe","sicher"],["Just move your hand or ___ if you can hear me!","blink","blinzeln"],["If the casualty opens their eyes or gives another gesture, they are ___.","responsive","ansprechbar"],["I might break a ___ or cause internal bleeding …","rib","Rippe"],["… but I need to get his heart ___ again!","going","wieder zum Schlagen bringen"],["We will ___ electric shocks to try and restart his heart.","give/deliver/administer","abgeben"],["Electric shocks would not help / would make his condition ___!","worse","schlimmer"],["Is there a ___ order?","DNR","Do Not Resuscitate"],["Would you know if there is some type of living ___?","will","Patientenverfügung"],["The emergency doctor is on ___ way!","their","unterwegs"],["Can you get all his medical information ___ for us, please!","ready","bereitlegen"]],
+mc:[["Wofür stehen die 4S der Einsatztaktik?",["scene, safety, situation, support","scene, safety, symptoms, stretcher","safety, speed, support, survey","situation, signs, safety, saline"],"Aus dem Handout: scene, safety, situation, support."],
+["Wozu dient „early CPR“ in der Chain of Survival?",["to buy time","to restart the heart","to prevent cardiac arrest","to restore quality of life"],"Early CPR – to buy time. Early defibrillation – to restart the heart."],
+["Wozu dient „early defibrillation“?",["to restart the heart","to buy time","to restore quality of life","to prevent cardiac arrest"],""],
+["Der Patient ist unconscious, unresponsive und not breathing. Was tust du?",["Start CPR","Ask for a living will first","Give him a blanket","Wait for the emergency doctor"],"unconscious + unresponsive + not breathing → start CPR."],
+["Der Rhythmus ist nicht schockbar (Asystolie/PEA). Was sagst du?",["Electric shocks would not help. CPR and a combination of medications are the best choice here.","We will deliver electric shocks to restart his heart.","Is there a pacemaker?","I will stop CPR now."],""],
+["„Patientenverfügung“ heißt auf Englisch …",["living will","DNR order","consent form","medical record"],"DNR order = Anordnung zum Verzicht auf Wiederbelebung."],
+["Wann fragst du „Is there a DNR order?“",["Wenn der Patient sehr krank, unheilbar krank oder sehr alt ist","Bei jedem Verkehrsunfall","Bevor du den Eigenschutz prüfst","Nach der Postreanimationsbehandlung"],""]],
+trans:[["Er reagiert nicht. Ich muss mit der Herzdruckmassage beginnen!","He is not responding. I need to start chest compressions / CPR!"],["Ich könnte eine Rippe brechen oder eine innere Blutung verursachen, aber ich muss sein Herz wieder zum Schlagen bringen!","I might break a rib or cause internal bleeding, but I need to get his heart going again!"],["Der Notarzt ist unterwegs!","The emergency doctor is on their way!"],["Können Sie bitte alle medizinischen Unterlagen für uns bereitlegen?","Can you get all his/her medical information ready for us, please?"],["Wir geben Stromstöße ab, um wieder einen regelmäßigen Herzschlag herzustellen.","We will give/deliver electric shocks to establish a regular heartbeat."],["Wissen Sie, ob es eine Patientenverfügung gibt?","Would you know if there is some type of living will?"],["Bewegen Sie einfach Ihre Hand oder blinzeln Sie, wenn Sie mich hören!","Just move your hand or blink if you can hear me!"]]},
+
+{id:"xabcde",year:"now",lesson:"VI",title:"Primary Survey – X-ABCDE",short:"X-ABCDE",
+notes:[["Treat first what kills first!",["<b>X – eXtremely critical</b> (hemorrhage, seizure etc.)","<b>A – Airway</b>: Keep the airway open!","<b>B – Breathing</b>: Ensure adequate ventilation/oxygenation","<b>C – Circulation</b>: Ensure adequate blood supply to vital organs","<b>D – Disability</b>: Check for neurological deficits – orientation, Glasgow Coma Scale, BEFAST, pupillary assessment, blood glucose levels","<b>E – Exposure & Environment</b>: Protect the patient from heat or cold (keep warm/cool). Expose (undress) the patient to do a thorough head-to-toe exam."]],
+["E – Look for:",["injuries, such as fractures, bruises, possible internal bleeding","any scars or marks that indicate previous injuries or interventions","implants such as a pacemaker","medical emergency bracelets","needle marks, indicating possible drug abuse"]],
+["Orientation – „alert and oriented to person, place, time and situation“",["What's your name? · How old are you? · Where do you live?","Do you know where you are right now? · Do you know what day it is today? · What happened?","GCS: assess your patient's <b>level of consciousness</b> (LOC, Bewusstseinsgrad) · BEFAST: stroke assessment"]],
+["How do you explain what you are doing?",["<b>A</b> I need to insert this tube to keep his/her airway open. · This is a suction catheter to remove the vomit and mucus from his mouth. · I'll use this suction catheter to clear his airway and make sure he can breathe properly.","<b>B</b> We need to help him/her breathe to make sure he/she gets enough oxygen. · He cannot breathe on his own, so I will connect him to a ventilator.","<b>C</b> I need to gain IV access in case he needs fluids or a blood transfusion. · Our blood is screened and tested, so it is completely safe. · I will set up an IV line and give you some saline to bring your blood pressure up. · I need to record an ECG to check your heart. I will stick these pads on his chest.","<b>D</b> We'd like to do a quick neurological assessment. · Now we'd like to assess his orientation and level of consciousness. · We're going to do some tests to see if he has had a stroke.","<b>E</b> Can I get you a blanket? You must be freezing. · I will take you to the ambulance in a moment so you won't get cold. · Can I open your shirt, please? I need to check your chest for injuries. · Do you know if your friend has any implants, such as a pacemaker? · There's a big scar on his abdomen – he must have had major surgery. · Look, he's wearing an emergency bracelet. Does it say anything about medication?"]],
+["Vokabel aus dem Video-Arbeitsblatt (ABCDE algorithm)",["<b>It is vital to … / It is important to …</b> – Es ist überaus wichtig, … zu tun.","AVPU: das <b>P</b> steht für <b>Pain</b>."]]],
+vocab:["primary survey|Erstuntersuchung","hemorrhage|starke Blutung","seizure|Krampfanfall","to keep the airway open|die Atemwege freihalten","adequate ventilation|ausreichende Beatmung","blood supply to vital organs|Blutversorgung der lebenswichtigen Organe","neurological deficits|neurologische Ausfälle","pupillary assessment|Pupillenkontrolle","blood glucose level|Blutzuckerspiegel","level of consciousness (LOC)|Bewusstseinsgrad","to expose / undress the patient|den Patienten entkleiden","head-to-toe exam|Ganzkörperuntersuchung","bruise|Bluterguss, blauer Fleck","scar|Narbe","pacemaker|Herzschrittmacher","medical emergency bracelet|Notfallarmband","needle marks|Einstichstellen","drug abuse|Drogenmissbrauch","suction catheter|Absaugkatheter","vomit|Erbrochenes","mucus|Schleim","ventilator|Beatmungsgerät","to gain IV access|einen venösen Zugang legen","blood transfusion|Bluttransfusion","saline|Kochsalzlösung","to record an ECG|ein EKG ableiten","to be freezing|frieren","abdomen|Bauch, Abdomen","major surgery|große Operation","stroke|Schlaganfall","It is vital to …|Es ist überaus wichtig, … zu tun"],
+gaps:[["A – Airway: Keep the airway ___!","open","offen"],["B – Breathing: Ensure adequate ventilation / ___.","oxygenation","Sauerstoffversorgung"],["C – Circulation: Ensure adequate blood ___ to vital organs.","supply","Versorgung"],["D – Disability: Check for neurological ___.","deficits","Ausfälle"],["I need to insert this ___ to keep his airway open.","tube","Tubus"],["This is a suction catheter to remove the vomit and ___ from his mouth.","mucus","Schleim"],["He cannot breathe on his own, so I will connect him to a ___.","ventilator","Beatmungsgerät"],["I need to gain IV ___ in case he needs fluids or a blood transfusion.","access","Zugang"],["I will set up an IV line and give you some ___ to bring your blood pressure up.","saline","Kochsalzlösung"],["We're going to do some tests to see if he has had a ___.","stroke","Schlaganfall"],["Can I get you a blanket? You must be ___.","freezing","frieren"],["There's a big ___ on his abdomen – he must have had major surgery.","scar","Narbe"],["Do you know if your friend has any implants, such as a ___?","pacemaker","Herzschrittmacher"],["Look, he's wearing an emergency ___. Does it say anything about medication?","bracelet","Armband"]],
+mc:[["Wofür steht das X in X-ABCDE?",["eXtremely critical (hemorrhage, seizure)","eXamination of the head","eXposure to cold","eXtra oxygen"],"Treat first what kills first!"],
+["Welcher Grundsatz steht über dem X-ABCDE-Schema?",["Treat first what kills first!","Safety first, speed second!","Always explain everything in detail!","Never touch the patient!"],""],
+["Was gehört NICHT zu D – Disability?",["Suction of the airway","Glasgow Coma Scale","BEFAST","blood glucose levels"],"Absaugen gehört zu A – Airway."],
+["„alert and oriented to person, place, time and …“",["situation","pain","pulse","pupils"],""],
+["Needle marks können ein Hinweis sein auf …",["possible drug abuse","a pacemaker","a previous surgery","a stroke"],""],
+["Wofür steht E im Schema?",["Exposure & Environment","Emergency & ECG","Eyes & Ears","Examination & Explanation"],""],
+["„Es ist überaus wichtig, …“",["It is vital to …","It is vitally to …","It is life to …","It is vitality …"],"Vokabel aus dem Arbeitsblatt ABCDE algorithm."],
+["Bei der Primary Survey gilt laut Handout:",["Detaillierte Patientenkommunikation ist nicht nötig, aber einfache Fragen beruhigen und zeigen Bewusstsein, Atemweg und Atmung.","Man muss zuerst die komplette Anamnese erheben.","Man spricht gar nicht mit dem Patienten.","Man fragt zuerst nach der Versichertenkarte."],""]],
+trans:[["A: Ich führe jetzt diesen Tubus ein, um die Atemwege offenzuhalten.","I'm going to insert / I'm inserting this tube now to keep his/her airway open."],["B: Der Patient kann nicht eigenständig atmen – er braucht mehr Sauerstoff!","The patient cannot breathe on his own / is struggling to breathe – he needs more oxygen!"],["C: Wir geben Ihnen etwas Kochsalzlösung, damit Ihr Blutdruck steigt.","We will give you some saline to bring your blood pressure up."],["D: Wir machen jetzt einige Tests, um festzustellen, ob Ihr Vater einen Schlaganfall hatte.","We're going to do some tests to see if your father has had a stroke."],["E: Kann ich Ihnen eine Decke bringen?","Can I get you a blanket?"],["E: Schau, der Patient hat eine große Narbe am Brustkorb.","Look, the patient has a big scar on his chest."],["Kann ich Ihr Hemd öffnen? Ich muss Ihren Brustkorb auf Verletzungen untersuchen.","Can I open your shirt, please? I need to check your chest for injuries."],["Ich muss ein EKG ableiten, um Ihr Herz zu überprüfen.","I need to record an ECG to check your heart."]]},
+
+{id:"gcs",year:"now",lesson:"VI",title:"Glasgow Coma Scale & AVPU",short:"GCS / AVPU",
+notes:[["Glasgow Coma Scale",["The GCS evaluates <b>three key categories</b> that closely reflect activities in the higher centres of the brain to determine the <b>level of consciousness (LOC)</b>.","The patient's decisional capacity may be impaired.","<b>E</b>ye opening 1–4 points · <b>V</b>erbal response 1–5 points · <b>M</b>otor response 1–6 points","Lowest score 3, highest score (fully alert state) 15.","Most common scoring system after a traumatic brain injury (TBI – Schädel-Hirn-Trauma). Used to help <b>gauge</b> the severity of an acute brain injury.","Severe: GCS 8 or less · moderate: 9–12 · mild: 13–15","Individual elements can be documented numerically, e.g. <b>E2V4M6</b> (= 12)."]],
+["AVPU [WASP-Test]",["If short of time, apply the AVPU scale – a brief examination of responsiveness in the primary survey, for rapid neurological assessment of the trauma patient.","<b>A</b>lert · responsive to <b>V</b>erbal (speech) · responsive to <b>P</b>ain · <b>U</b>nresponsive / Unconscious","<b>In case of a reduced LOC, consider the possibility of a stroke.</b>"]]],
+vocab:["eye opening|Augenöffnen","verbal response|verbale Reaktion","motor response|motorische Reaktion","score|Punktwert","fully alert state|voll wacher Zustand","traumatic brain injury (TBI)|Schädel-Hirn-Trauma (SHT)","to gauge|einschätzen, abschätzen","severity|Schweregrad","severe|schwer","moderate|mittelschwer","mild|leicht","decisional capacity|Entscheidungsfähigkeit","impaired|eingeschränkt, beeinträchtigt","to determine|bestimmen, feststellen","alert|wach","responsive to pain|reagiert auf Schmerzreiz","rapid neurological assessment|schnelle neurologische Beurteilung","reduced LOC|verminderter Bewusstseinsgrad"],
+gaps:[["The GCS evaluates three key categories to determine the level of ___.","consciousness","Bewusstsein"],["The lowest score is ___, the highest score is 15.","3/three","niedrigster Wert"],["If short of time, apply the ___ scale.","AVPU","Kurzskala"],["AVPU: Alert – responsive to ___ – responsive to Pain – Unresponsive.","Verbal","Ansprache"],["In case of a reduced LOC, consider the possibility of a ___.","stroke","Schlaganfall"],["The GCS is used to help ___ the severity of an acute brain injury.","gauge","einschätzen"],["The patient's decisional capacity may be ___.","impaired","eingeschränkt"]],
+mc:[["Wie viele Punkte gibt es maximal für Eye opening?",["4","5","6","3"],"E 1–4, V 1–5, M 1–6."],["Wie viele Punkte gibt es maximal für Verbal response?",["5","4","6","3"],""],["Wie viele Punkte gibt es maximal für Motor response?",["6","5","4","8"],""],["Ab welchem GCS-Wert spricht man von einer schweren Hirnverletzung?",["8 or less","12 or less","13–15","3 only"],"severe ≤ 8 · moderate 9–12 · mild 13–15"],["Wofür steht U in AVPU?",["Unresponsive / Unconscious","Urgent","Upright","Unstable"],""],["„Traumatic brain injury (TBI)“ heißt auf Deutsch …",["Schädel-Hirn-Trauma","Gehirnerschütterung","Schlaganfall","Hirnblutung"],"concussion = Gehirnerschütterung, stroke = Schlaganfall"],["Was misst die GCS?",["the level of consciousness (LOC)","the blood glucose level","the oxygen saturation","the pain intensity"],""]],
+trans:[["Wir müssen den Bewusstseinsgrad Ihres Vaters beurteilen.","We need to assess your father's level of consciousness."],["Er reagiert nur auf Schmerzreiz.","He is only responsive to pain."],["Die Patientin ist wach und orientiert.","The patient is alert and oriented."]]},
+
+{id:"comm",year:"now",lesson:"VI",title:"Kommunikation & Beruhigung im Notfall",short:"Kommunikation",
+notes:[["Patient-paramedic communication",["<b>Introduce yourself</b> – Vorstellung (Name und Dienstgrad, auch der Kollegen)","<b>Reason for emergency call</b> – Grund des Notrufs","<b>Reassurance</b> – Beruhigung, die erste Angst nehmen","<b>Gain consent</b> – Zustimmung: um Erlaubnis bitten","<b>Oops!</b> – bei peinlichen „Zwischenfällen“ die Scham nehmen","<b>Listen and acknowledge</b> – aufmerksam, zugewandt zuhören","<b>Show empathy/understanding</b> – Verständnis zeigen, Validierung","<b>Encouragement when the going gets tough</b> – Durchhalten! Mut zusprechen","<b>Medical expertise</b> – Fachwissen: auf Ausbildung verweisen","<b>Experience</b> – Erfahrung und Routine","<b>Explanations</b> – Vorgehen, Ziel, Hilfsmittel, Medikamente, Risiken, Nebenwirkungen erklären","<b>Confidentiality</b> – Vertrauen und Diskretion, „safe space“","<b>Convincing difficult patients</b> – Überzeugen, warum Weiterbehandlung im KKH wichtig ist","<b>Patient information and consent form (PIC)</b> – Aufklärung bei Transport- und Behandlungsverweigerung"]],
+["Reassurance in an emergency – What to say",["Don't be afraid! / You needn't be scared! Try to keep calm!","We are going to help you! / We are here to help you!","You're in safe/good hands!","We are health care / emergency care professionals.","We are trained medical emergency personnel. We have been trained to do this.","I've done this many times! · This is a standard procedure. · I will guide you through this.","You must be in awful pain. I'm going to give you an analgesic to ease your pain.","I got you! Try to stay with us. Try not to faint. <b>We will get through this together!</b>","I will not leave you! / I will stay right here with you (until further help arrives).","The emergency doctor is on their way."]],
+["Bewusstloser / nicht handlungsfähiger Patient – was sage ich der Begleitperson?",["<b>We need to intubate your husband to make sure he can breathe properly.</b>","This might not look very pleasant, but it's a standard/routine procedure. It won't hurt.","We will use an analgesic to make this procedure easier on him/her."]]],
+vocab:["to introduce yourself|sich vorstellen","reason for emergency call|Grund des Notrufs","reassurance|Beruhigung","to gain consent|Zustimmung einholen","to listen and acknowledge|zuhören und verstehen","to show empathy|Mitgefühl zeigen","encouragement|Ermutigung","medical expertise|Fachwissen","confidentiality|Vertrauen und Diskretion","to convince difficult patients|schwierige Patienten überzeugen","patient information and consent form (PIC)|Patientenaufklärung","next-of-kin|nächste(r) Angehörige(r)","companion|Begleitperson","incapacitated|nicht handlungsfähig","to intubate|intubieren","routine procedure|Routineeingriff","analgesic|Schmerzmittel","to ease the pain|Schmerzen lindern","to faint|ohnmächtig werden","emergency personnel|Rettungsdienstpersonal","when the going gets tough|wenn es hart wird"],
+gaps:[["Don't be afraid! / You ___ be scared!","needn't/need not","brauchen nicht"],["You're in safe/good ___!","hands","Hände"],["We are trained medical emergency ___.","personnel","Personal"],["This is a ___ procedure.","standard/routine","Standard-"],["I will ___ you through this.","guide","begleiten, führen"],["You must be in ___ pain.","awful/terrible","fürchterlich"],["I'm going to give you an analgesic to ___ your pain.","ease/relieve/reduce","lindern"],["Try to stay with us. Try not to ___.","faint","ohnmächtig werden"],["We will get ___ this together!","through","durch"],["I will stay right here with you until further help ___.","arrives","eintrifft"],["We need to intubate your husband to make sure he can breathe ___.","properly","richtig"]],
+mc:[["„I've done this many times!“ gehört zu welchem Schritt?",["Experience","Confidentiality","Gain consent","Oops!"],""],["„We are trained medical emergency personnel.“ gehört zu …",["Medical expertise","Listen and acknowledge","Reason for emergency call","PIC"],""],["Ein Patient verweigert den Transport. Welcher Schritt?",["Patient information and consent form (PIC)","Oops!","Introduce yourself","Encouragement"],""],["Bei peinlichen Zwischenfällen die Scham nehmen heißt …",["Oops!","Confidentiality","Reassurance","Explanations"],""],["„Can I open your shirt, please?“ – welcher Schritt?",["Gain consent","Experience","Confidentiality","Medical expertise"],"Um Erlaubnis bitten = gain consent."],["Was bedeutet „when the going gets tough“?",["wenn es hart wird","wenn wir losfahren","wenn der Patient geht","wenn die Zeit knapp wird"],""]],
+trans:[["Wir müssen Ihren Mann intubieren, damit er richtig atmen kann.","We need to intubate your husband to make sure he can breathe properly."],["Das sieht vielleicht nicht schön aus, aber es ist ein Routineeingriff. Es tut nicht weh.","This might not look very pleasant, but it's a routine/standard procedure. It won't hurt."],["Sie müssen fürchterliche Schmerzen haben. Ich gebe Ihnen ein Schmerzmittel.","You must be in awful pain. I'm going to give you an analgesic to ease your pain."],["Ich lasse Sie nicht allein! Ich bleibe hier bei Ihnen.","I will not leave you! I will stay right here with you."],["Versuchen Sie, ruhig zu bleiben. Wir sind hier, um Ihnen zu helfen.","Try to keep calm. We are here to help you."],["Wir schaffen das zusammen!","We will get through this together!"]]},
+
+{id:"airway",year:"now",lesson:"VI",title:"Atemweg: Maskenbeatmung & Laryngoskopie",short:"Atemweg",
+notes:[["Video masked ventilation – Begriffe",["<b>airway adjuvants = airway adjuncts = airways</b> – Atemwegshilfen","<b>OSA patient</b> – obstructive sleep apnea","patients with a large <b>BMI</b> – body mass index","<b>FRC</b> – functional residual capacity of the lungs","<b>chest rise</b> – der Brustkorb hebt sich"]],
+["Possible problems",["beard","neck collar","full stomach","fluids in the airway (→ suction)"]],
+["Tips and tricks",["tilt the patient up","form a good seal / seal off tightly","lift the chin up","gentle ventilation – don't push too hard","tilt the head to the side","put in an oral or nasal airway","lean back to assume a relaxed posture"]],
+["Worksheet Direct laryngoscopy – Fragen zum Video",["What makes for a successful intubation? What is most important when intubating?","Tricks (3) · Proof of proper (= correct) placement (2) · What happens sometimes right after putting the tube in?","Troubleshooting – tips and tricks (3)","In which context does he say: „I would rather swallow my pride than hurt a patient.“","<span class=muted>Die Antworten stehen nur im Video, nicht in deinen Dateien. Trag sie aus deinen Mitschriften ein oder frag Claude nach den passenden englischen Begriffen.</span>"]],
+["Airway equipment (Stütze aus Lesson II)",["bag-valve mask (BVM), resuscitation bag, „AMBU bag“ · oxygen mask / oxygen cylinder","Wendl tube (NPA = nasopharyngeal airway) · Guedel tube (OPA = oropharyngeal airway)","laryngeal tube · endotracheal tube · LMA = laryngeal mask airway · laryngoscope","„head tilt, chin lift, jaw thrust“ – Esmarch-Handgriff · suction equipment / catheter"]]],
+vocab:["airway adjuncts|Atemwegshilfen","obstructive sleep apnea (OSA)|obstruktive Schlafapnoe","functional residual capacity (FRC)|funktionelle Residualkapazität","chest rise|Heben des Brustkorbs","beard|Bart","neck collar|Halskrause","full stomach|voller Magen","suction|Absaugen","to form a good seal|gut abdichten","to lift the chin up|das Kinn anheben","to tilt the patient up|den Oberkörper hochlagern","gentle ventilation|sanfte Beatmung","bag-valve mask (BVM)|Beatmungsbeutel mit Maske","oropharyngeal airway (Guedel)|Guedel-Tubus","nasopharyngeal airway (Wendl)|Wendl-Tubus","laryngeal tube|Larynxtubus","laryngeal mask airway (LMA)|Larynxmaske","endotracheal tube|Endotrachealtubus","laryngoscope|Laryngoskop","proper placement|korrekte Lage","head tilt, chin lift, jaw thrust|Esmarch-Handgriff","troubleshooting|Fehlerbehebung","to swallow one's pride|seinen Stolz herunterschlucken"],
+gaps:[["Possible problem: a ___ can make it hard to get a good seal.","beard","Bart"],["Fluids in the airway → ___.","suction","Absaugen"],["Tip: form a good ___ with the mask.","seal","Abdichtung"],["Tip: gentle ventilation – don't ___ too hard.","push","drücken"],["Tip: put in an oral or ___ airway.","nasal","nasal"],["FRC stands for functional ___ capacity of the lungs.","residual","Rest-"],["OSA = obstructive sleep ___.","apnea/apnoea","Schlafapnoe"],["You can see the chest ___ when ventilation works.","rise","heben"]],
+mc:[["Welches Wort passt NICHT zu „airway adjuncts“?",["tourniquet","Guedel tube","Wendl tube","laryngeal mask airway"],"tourniquet = Stauschlauch (Gefäßzugang)."],["Was ist ein mögliches Problem bei der Maskenbeatmung?",["full stomach","chest rise","good seal","relaxed posture"],""],["Welcher Tipp stammt aus dem Video-Arbeitsblatt?",["lean back to assume a relaxed posture","push as hard as you can","remove the neck collar always","ventilate as fast as possible"],""],["„Esmarch-Handgriff“ auf Englisch:",["head tilt, chin lift, jaw thrust","bag-valve mask","chest rise","jaw lock"],""],["OPA steht für …",["oropharyngeal airway (Guedel)","oxygen pressure alarm","oral pain assessment","open patient airway"],"NPA = nasopharyngeal airway (Wendl)."]],
+trans:[["Ich schlucke lieber meinen Stolz herunter, als einem Patienten zu schaden.","I would rather swallow my pride than hurt a patient."],["Der Brustkorb hebt sich nicht. Ich lege einen Guedel-Tubus ein.","There's no chest rise. I'm going to put in an oral airway / a Guedel tube."],["Wir müssen erst die Flüssigkeit aus den Atemwegen absaugen.","We need to suction the fluids from the airway first."]]},
+
+/* ---------- letztes Jahr ---------- */
+{id:"vitals",year:"old",lesson:"II",title:"Baseline vital signs",short:"Vitalzeichen",
+notes:[["Abkürzungen",["RR – respiratory rate – Atemfrequenz (AF) · HR – heart rate – Herzfrequenz (HF)","BP – blood pressure – Blutdruck (RR) · CRT – recap time, capillary refill time","SpO2 – oxygen saturation levels, „sats“ · BGL – blood glucose/sugar level (BZ) · temp – body temperature"]],
+["Typische Sätze",["It might be a bit uncomfortable, but it shouldn't hurt. / … but it won't hurt.","Please take a deep breath. · Please hold your breath before you exhale.","I'm going to measure your pulse. It won't hurt! · Your pulse is fast/slow/weak/strong.","I'm going to put this cuff around your arm and pump it up. It might feel a bit tight, but it shouldn't hurt.","Your blood pressure is 100 over 60.","This is a pulse oximeter. It measures your pulse and the level of oxygen in your blood. It goes on your finger.","I need to measure your blood sugar, so I need to prick your finger.","This is a penlight to check your eyes. Try not to blink!","Pulse quality: absent · thready · weak · normal · strong/bounding","Skin: pale, rosy, flushed, grey, blue · dry, moist, sweaty · cold, cool, clammy, hot to the touch"]]],
+vocab:["respiratory rate (RR)|Atemfrequenz","heart rate (HR)|Herzfrequenz","blood pressure (BP)|Blutdruck","capillary refill time|Rekapillarisierungszeit","oxygen saturation (sats)|Sauerstoffsättigung","blood glucose level (BGL)|Blutzucker","perfusion|Durchblutung","thready pulse|fadenförmiger Puls","bounding pulse|springender, kräftiger Puls","pulse oximeter|Pulsoximeter","blood pressure cuff|Blutdruckmanschette","to roll up your sleeve|den Ärmel hochkrempeln","to take a deep breath|tief einatmen","to hold your breath|die Luft anhalten","shortness of breath (SOB)|Atemnot, Kurzatmigkeit","to auscultate|abhören","to palpate|abtasten","to prick|stechen","to squeeze|drücken, pressen","penlight|Diagnostikleuchte","prescription glasses|Brille mit Sehstärke","pale|blass","clammy|feuchtkalt","general condition (GC)|Allgemeinzustand (AZ)","nutritional status|Ernährungszustand (EZ)","to draw blood|Blut abnehmen","to set up an IV line|eine Infusion anlegen"],
+gaps:[["Your pulse is weak and ___. (langsam)","slow","langsam"],["This is a pulse ___. I will attach it to your finger.","oximeter","Pulsoximeter"],["This is a blood pressure ___. It goes around your arm.","cuff","Manschette"],["Can you roll ___ your sleeve, please?","up","hoch"],["It might feel a bit tight, but it shouldn't ___.","hurt","wehtun"],["This is a penlight to check your eyes. Try not to ___.","blink","blinzeln"],["Please take a deep ___.","breath","Atemzug"],["Please ___ your breath for 3 seconds.","hold","anhalten"],["Your blood pressure is 120 ___ 80.","over","zu"],["I need to ___ your finger to measure your blood sugar.","prick","stechen"]],
+mc:[["Was bedeutet CRT?",["capillary refill time","cardiac rhythm test","chest rise time","core rescue temperature"],""],["„Es tut nicht weh“ (sicher) heißt …",["It won't hurt.","It shouldn't hurt.","It mustn't hurt.","It doesn't hurting."],"„shouldn't hurt“ = sollte nicht wehtun."],["Slow capillary refill is a sign of …",["poor perfusion","high blood pressure","a strong pulse","fever"],""],["„clammy skin“ bedeutet …",["feuchtkalte Haut","trockene Haut","gerötete Haut","heiße Haut"],""]],
+trans:[["Ich messe jetzt Ihren Puls. Das tut nicht weh!","I'm going to measure your pulse. It won't hurt!"],["Bitte geben Sie mir Ihren Arm. Ich muss Ihren Blutdruck messen.","Can you give me your arm, please? I need to measure your blood pressure."],["Sie sind sehr blass.","You look pale."]]},
+
+{id:"equip",year:"old",lesson:"II",title:"First aid equipment",short:"Ausrüstung",
+notes:[["Gruppen",["<b>PPE</b> – personal protective equipment: disposable gloves, face mask/visor, apron, helmet","<b>Wound care</b>: disinfectant, sterile swabs, gauze, sterile dressing, adhesive tape, plaster, bandage, scissors, tweezers, scalpel","<b>General</b>: stretcher, splint, neck brace / cervical collar, pelvic sling, thermal blanket, pillow, sheet","<b>Observation</b>: blood pressure measuring device, cuff, stethoscope, penlight, blood glucose monitor, lancet, thermometer, pulse oximeter, ECG machine, electrode pads","<b>Resuscitation & airway</b>: defibrillator (AED), suction equipment, ventilator, inhaler/nebulizer, bag-valve mask, oxygen mask/cylinder, tubes, chest tube, laryngoscope","<b>Vascular access</b>: syringe (Vorsicht: Spritze als Anwendung = injection), needle, IV cannula, tourniquet, saline flush, cannula dressing, IV tubing/bag, drip stand, IO access device, sharps bin","Satzmuster: <b>This is a/an … I need this to … / This is used to …</b>"]]],
+vocab:["disposable gloves|Einweghandschuhe","disinfectant|Desinfektionsmittel","sterile swabs|sterile Tupfer","gauze|Gaze, Mull","sterile dressing|sterile Wundauflage","adhesive tape|medizinisches Klebeband","plaster|Pflaster","bandage|Verband","scissors|Schere","tweezers|Pinzette","stretcher|Krankentrage","splint|Schiene","cervical collar|Halskrause","pelvic sling|Beckengurt","thermal blanket|Rettungsdecke","stethoscope|Stethoskop","blood glucose monitor|Blutzuckermessgerät","tympanic thermometer|Ohrthermometer","electrode pads|EKG-Elektroden","defibrillator|Defibrillator","suction equipment|Absaugausrüstung","nebulizer|Vernebler","oxygen cylinder|Sauerstoffflasche","syringe|Spritze (das Gerät)","injection|Spritze (die Anwendung)","needle|Nadel","IV cannula|Venenverweilkanüle","tourniquet|Stauschlauch","cannula dressing|Kanülenpflaster","drip stand|Infusionsständer","sharps bin|Abwurfbox"],
+gaps:[],
+mc:[["You need this to measure the oxygen level in the patient's blood.",["pulse oximeter","stethoscope","tourniquet","splint"],""],["You need this to carry a patient.",["stretcher","splint","drip stand","pillow"],""],["You need this for auscultation.",["stethoscope","penlight","laryngoscope","syringe"],""],["You need this to stabilise an arm or leg.",["splint","bandage","tourniquet","cervical collar"],""],["You need this to give air to the patient if they can't breathe alone.",["bag-valve mask","nebulizer","suction catheter","oxygen cylinder only"],""],["You need this to restore a patient's normal heartbeat.",["defibrillator","ECG machine","pulse oximeter","ventilator"],""],["You need this to inject or withdraw fluids.",["syringe","IV bag","scalpel","sharps bin"],""],["You need this to compress an artery or a vein.",["tourniquet","adhesive tape","gauze","splint"],""],["You need this to remove small objects from the skin.",["tweezers","scissors","scalpel","lancet"],""],["You need this to cover the patient when he/she is cold.",["thermal blanket","sheet of gauze","dressing","apron"],""]],
+trans:[["Das ist ein Absaugkatheter. Damit entferne ich Schleim aus dem Mund.","This is a suction catheter. I need this to remove mucus from the mouth."],["Ich lege Ihnen eine Halskrause an.","I'm going to put a neck collar on."]]},
+
+{id:"body",year:"old",lesson:"I",title:"Parts of the body & body systems",short:"Körper",
+notes:[["Body systems",["<b>skeletal</b> – bones · <b>muscular</b> – muscles · <b>cardiovascular</b> – heart, blood vessels, blood","<b>nervous</b> – brain, spinal cord, nerves · <b>endocrine</b> – glands, e.g. thyroid gland · <b>lymphatic</b> – lymph nodes & vessels, white blood cells (immune system)","<b>respiratory</b> – nasal cavity, throat, trachea, larynx, pharynx, lungs · <b>digestive</b> – oesophagus, stomach, intestines, liver, gallbladder, pancreas","<b>urinary</b> – kidneys, ureters, bladder, urethra · <b>reproductive</b> – creates new life"]]],
+vocab:["scalp|Kopfhaut","forehead|Stirn","armpit|Achsel","elbow|Ellenbogen","wrist|Handgelenk","chest|Brustkorb","buttocks|Gesäß","waist|Taille","groin|Leiste","thigh|Oberschenkel","shin|Schienbein","calf|Wade","ankle|Fußgelenk, Knöchel","heel|Ferse","skull|Schädel","jaw|Kiefer","sternum|Brustbein","collarbone / clavicle|Schlüsselbein","shoulder blade|Schulterblatt","spine|Wirbelsäule","vertebra|Wirbel","spinal cord|Rückenmark","ligaments and tendons|Bänder und Sehnen","joint|Gelenk","tongue|Zunge","larynx|Kehlkopf","epiglottis|Kehldeckel","thyroid gland|Schilddrüse","esophagus|Speiseröhre","vocal cords|Stimmbänder","trachea / windpipe|Luftröhre","lungs|die Lunge","diaphragm|Zwerchfell","kidney|Niere","ureter|Harnleiter","urethra|Harnröhre","bladder|Harnblase","liver|Leber","pancreas|Bauchspeicheldrüse","spleen|Milz","gallbladder|Gallenblase","stomach|Magen / Bauch","small intestine|Dünndarm","large intestine / colon|Dickdarm","appendix|„Blinddarm“","uterus|Gebärmutter","ovaries|Eierstöcke","tissue|Gewebe","blood vessels|Blutgefäße","lymph nodes|Lymphknoten"],
+gaps:[],
+mc:[["Kidneys, ureters, bladder, urethra gehören zum …",["urinary system","digestive system","endocrine system","lymphatic system"],""],["Welches System produziert Hormone?",["endocrine system","nervous system","muscular system","skeletal system"],""],["Welches System wird auch „immune system“ genannt?",["lymphatic system","respiratory system","cardiovascular system","urinary system"],""],["Liver, gallbladder, pancreas gehören zum …",["digestive system","urinary system","respiratory system","reproductive system"],""],["„lungs“ – Vorsicht:",["im Englischen Plural: the lungs = die Lunge","im Englischen Singular","heißt auch „lunges“","bedeutet „Bronchien“"],""]],
+trans:[]},
+
+{id:"ill",year:"old",lesson:"IV",title:"Illnesses, injuries & complaints",short:"Krankheiten",
+notes:[["Wichtige Unterscheidungen",["<b>I feel sick / nauseous</b> – Mir ist übel · <b>I am not feeling well</b> – Ich fühle mich krank","<b>diarrhea</b> – Durchfall · <b>constipation</b> – Verstopfung · <b>congestion</b> – Verschleimung","<b>to faint / to pass out / to lose consciousness</b> – ohnmächtig werden","<b>seizure</b> – Krampfanfall · <b>cramp</b> – Krampf (Muskel)","<b>infection</b> – Infektion · <b>inflammation</b> – Entzündung (Folge einer Infektion)","<b>illness</b> – allgemein · <b>disease</b> – bestimmte Krankheit (Alzheimer's disease) · <b>disorder</b> – Störung (eating disorder, PTSD) · <b>condition</b> – Zustand · <b>complaint</b> – Beschwerde (chief complaint – Leitsymptom)","How long have you been experiencing these symptoms? – Wie lange haben Sie … schon?"]]],
+vocab:["nausea|Übelkeit","dizziness|Schwindel","vomiting|Erbrechen","drowsiness|Benommenheit","conscious|bei Bewusstsein","to faint|in Ohnmacht fallen","hemorrhage|starke Blutung","crush injury|Quetschverletzung","abrasion|Schürfwunde","laceration|Platzwunde","cut|Schnittwunde","fracture|Knochenbruch","swelling|Schwellung","contusion|Prellung","bruise|Bluterguss","paralysis|Lähmung","concussion|Gehirnerschütterung","burn|Verbrennung","poisoning|Vergiftung","sore throat|Halsschmerzen","blocked nose|verstopfte Nase","flu|Grippe","blurred vision|verschwommenes Sehen","bloating|Blähbauch","diarrhea|Durchfall","constipation|Verstopfung","indigestion|Verdauungsstörung","heartburn|Sodbrennen","to choke|zu ersticken drohen","to swallow something the wrong way|sich verschlucken","palpitations|Herzklopfen, Herzrasen","fatigue|Erschöpfung","rash|Hautausschlag","itching|Juckreiz","inflammation|Entzündung","seizure|Krampfanfall","addiction|Abhängigkeit","withdrawal symptoms|Entzugserscheinungen","anxiety|Angstzustände","measles|Masern","rubella|Röteln","chickenpox|Windpocken","whooping cough|Keuchhusten","scarlet fever|Scharlach"],
+gaps:[["I feel ___. I think I'm going to vomit.","sick/nauseous","übel"],["I feel ___ – mir ist schwindelig.","dizzy","schwindelig"],["He is suffering ___ severe anxiety.","from","an"],["Did you faint? Were you ___?","unconscious","bewusstlos"],["The patient is complaining ___ chest pain.","of","über"],["My ankle is ___. (geschwollen)","swollen","geschwollen"]],
+mc:[["„constipation“ heißt …",["Verstopfung","Verschleimung","Durchfall","Blähbauch"],"congestion = Verschleimung"],["„Mir ist übel“ heißt …",["I feel sick / nauseous.","I am ill.","I feel ill in the head.","I am sickness."],""],["„concussion“ bedeutet …",["Gehirnerschütterung","Prellung","Schädel-Hirn-Trauma","Platzwunde"],""],["Ein Körperteil tut weh:",["My knee hurts.","My knee is painful.","My knee is pain.","My knee aches me."],"Organ/Körperteil: it hurts (nicht: is painful)."]],
+trans:[["Er hat Schmerzen. Ich glaube, er hat sich das Bein gebrochen.","He is in pain. I think he has broken his leg."],["Er hat sich den Knöchel verstaucht.","He has sprained his ankle."],["Sie leidet an Diabetes Typ 2.","She is suffering from type 2 diabetes."],["Das Baby hat eine Verbrennung ersten Grades und Windpocken.","The baby has a first-degree burn and chickenpox."],["Wie lange haben Sie diese Symptome schon?","How long have you been experiencing / have you had these symptoms?"],["Mir ist schwindelig und ich habe schreckliche Kopfschmerzen.","I feel dizzy and I have a terrible headache."],["Er leidet an Verstopfung. Sein Bauch ist aufgebläht.","He is suffering from constipation. His stomach is bloated."]]},
+
+{id:"pain",year:"old",lesson:"IV/V",title:"Types of pain",short:"Schmerz",
+notes:[["Intensity of pain",["How bad is your pain on a scale from 1 to 10? (das „S“ in OPQRST)","mild · moderate · intense/severe · excruciating/unbearable (unerträglich)"]],
+["Ouch! How to say it",["<b>ache</b>: I have a headache / a stomach ache / a toothache","<b>to be in pain</b>: He's in a lot of pain. · <b>painful</b>: This examination might be a bit painful.","<b>to hurt</b>: My knee hurts. · I've hurt my knee (verletzt). · I didn't mean to hurt you!","<b>to ease the pain</b> (reduce/relieve/alleviate) · <b>to numb the pain</b> · analgesics, pain-relievers, painkillers"]]],
+vocab:["sharp pain|scharfer Schmerz","dull pain|dumpfer Schmerz","burning|brennend","crushing|erdrückend, vernichtend","cramping|krampfartig","dragging|ziehend","gnawing / nagging|nagend, bohrend","nauseating|Übelkeit erregend","piercing|durchdringend","pinching|zwickend, kneifend","pricking|wie Nadelstiche","pulsating|pulsierend","throbbing|pochend","stabbing|stechend","tingling|kribbelnd","itchy|juckend","radiating|ausstrahlend","tender to touch|druckempfindlich","sore|wund","numb|taub","excruciating|unerträglich","to ease the pain|Schmerzen lindern","to numb the pain|den Schmerz betäuben"],
+gaps:[["I have this ___ pain, as if an elephant is standing on my chest.","crushing","erdrückend"],["The pain is ___ into my arm and jaw.","radiating","ausstrahlend"],["My legs are ___. (taub)","numb","taub"],["How bad is your pain on a ___ from 1 to 10?","scale","Skala"],["He's ___ a lot of pain.","in","hat Schmerzen"]],
+mc:[["Typischer Schmerz in der Brust bei Herzinfarkt (MI):",["crushing","itchy","tingling","sore"],""],["„pochend“ (typischer Schläfenschmerz) heißt …",["throbbing","stabbing","pinching","dragging"],""],["„stechend“ heißt …",["stabbing","sore","dull","numb"],""]],
+trans:[["Ich hab diese kneifenden Schmerzen im Bauch. Mir ist ganz übel.","I have this pinching pain in my stomach/intestines. I feel really nauseous."],["Mir ist schwindelig und ich hab stechende Schmerzen im Kopf.","I feel dizzy and I have a stabbing pain in my head."],["Mein ganzer Fuß ist wund und pocht. Der Stich juckt sehr.","My whole foot is sore and throbbing. The bite is very itchy."]]},
+
+{id:"meds",year:"old",lesson:"V",title:"Medication, side effects & administration",short:"Medikamente",
+notes:[["Giving/administering medication",["I'm going to give you … this tablet / injection / spray / gel … some medication / an anti-inflammatory drug / an analgesic …","… to make it easier for you to breathe / to bring your blood pressure up/down / to ease your pain / to numb the area / to relax your muscles / to reduce the swelling.","Place this tablet under your tongue. · I need to gain IV access. Please roll up your sleeve. · Can you make a fist for me, please? You will feel one sharp prick.","I'm going to put you on a drip to stabilize your condition."]],
+["Side effects",["This medication has some (minor/severe) side effects, such as … · The most common side effects are …","This medication might cause drowsiness and headaches / make you feel drowsy.","Please do not drive a car or operate any machinery within 24 hours after taking this medication!"]],
+["Routes of administration",["oral – pill, tablet, capsule, syrup · topical – cream, ointment, gel, patch, spray, drops · inhalational – inhaler, nebulizer","parenteral – IV, IO, IM (intramuscular), SC (subcutaneous) · rectal – suppository, enema"]]],
+vocab:["analgesic / painkiller|Schmerzmittel","anti-inflammatory drug|entzündungshemmendes Mittel","anti-convulsant|krampflösendes Mittel","decongestant|abschwellendes Mittel","to numb the area|die Stelle betäuben","to soothe the skin|die Haut beruhigen","to reduce the swelling|die Schwellung reduzieren","side effects|Nebenwirkungen","adverse effect|unerwünschte Wirkung","drowsy|benommen, schläfrig","upset stomach|Magenverstimmung","injection site|Einstichstelle","to make a fist|eine Faust machen","to put someone on a drip|jdm. eine Infusion anhängen","general anaesthesia|Vollnarkose","local anaesthetic|Lokalanästhetikum","effervescent tablet|Brausetablette","ointment|Salbe","suppository|Zäpfchen","enema|Einlauf","subcutaneous (SC)|subkutan","intramuscular (IM)|intramuskulär","dosage form|Darreichungsform","route of administration|Applikationsweg"],
+gaps:[["Place this tablet ___ your tongue.","under","unter"],["I'm going to give you an analgesic to ___ your pain.","ease/relieve/reduce","lindern"],["This medication might make you feel ___.","drowsy","benommen"],["The most common side ___ is a headache.","effect","Nebenwirkung"],["Can you make a ___ for me, please?","fist","Faust"]],
+mc:[["„Zäpfchen“ heißt …",["suppository","ointment","enema","capsule"],""],["Welcher Weg ist parenteral?",["intravenous (IV)","oral","topical","rectal"],""],["„Brausetablette“ heißt …",["effervescent tablet","effective tablet","fizzy pill dose","soluble patch"],""]],
+trans:[["Bitte fahren Sie in den nächsten 24 Stunden nicht Auto.","Please do not drive a car within the next 24 hours."],["Ich lege Ihnen eine Infusion, um Ihren Kreislauf zu stabilisieren.","I'm going to put you on a drip to stabilize your condition."]]},
+
+{id:"gram",year:"old",lesson:"I–V",title:"Grammatik & Anweisungen",short:"Grammatik",
+notes:[["Modalverben",["<b>have to</b> – Regel/Vorschrift: You have to sign this form. · <b>need to</b> – für einen Zweck: You need to focus on your breathing.","<b>must</b> – eigene moralische Pflicht: I really must stop smoking. · <b>should</b> – Rat: You should stop smoking.","<b>must not</b> – nicht dürfen: You must not move! · <b>needn't</b> – nicht müssen: You needn't be afraid!","<b>might</b> – Möglichkeit: The injection site might hurt a bit. · <b>Can/Could/Would you …?</b> – höfliche Bitte · <b>Would you like …?</b> – möchten"]],
+["Zeiten",["Simple present: he/she/it – s muss mit! Fragen mit do/does: Does he take any medication?","Simple past: abgeschlossen (yesterday, ago): Did he take his medication? (nicht: did he took)","Present perfect: Bezug zur Gegenwart. <b>for</b> = Zeitspanne (for 2 hours), <b>since</b> = Zeitpunkt (since 10 am): I've had this pain for 2 hours.","Future: <b>will</b> – neutral (We will take you to the hospital now.) · <b>going to</b> – Plan (I'm going to give you some medication.)","Adjektiv vs. Adverb: careful – carefully: I will advance the needle carefully."]],
+["Verwechslungsgefahr",["<b>secure</b> – sichern, fixieren (secure the cannula) · <b>ensure</b> – sicherstellen (ensure adequate oxygen supply)","<b>assess</b> – beurteilen (assess the situation) · <b>access</b> – Zugang (IV access)","<b>breath</b> [bräθ] – Atemzug · <b>to breathe</b> [briiθ] – atmen · <b>breathing</b> – Atmung"]]],
+vocab:["bend down|sich bücken","breathe in / breathe out|einatmen / ausatmen","curl up|sich zusammenrollen","follow my fingertip with your eyes|folgen Sie meiner Fingerspitze mit den Augen","keep your knee straight|halten Sie das Knie gestreckt","let your wrist go floppy|lassen Sie das Handgelenk locker","lie on your side|legen Sie sich auf die Seite","look straight ahead|schauen Sie geradeaus","put out your tongue|strecken Sie die Zunge heraus","raise your leg|heben Sie das Bein","roll over|drehen Sie sich um","sit up|setzen Sie sich auf","slip off your coat|ziehen Sie den Mantel aus","take off your top things|machen Sie den Oberkörper frei","tilt your head back|neigen Sie den Kopf nach hinten","turn your head to the left|drehen Sie den Kopf nach links","push as hard as you can|drücken Sie so fest Sie können","tell me if it hurts|sagen Sie mir, wenn es wehtut"],
+gaps:[["I've had this pain ___ two hours.","for","seit (Zeitspanne)"],["I've had this pain ___ 10 am.","since","seit (Zeitpunkt)"],["When did the pain ___?","start","anfangen"],["Did he ___ his medication yesterday?","take","nehmen"],["You ___ move during the x-ray procedure!","must not/mustn't","dürfen nicht"],["You ___ be afraid!","needn't/need not","brauchen nicht"],["You have ___ sign this form.","to","müssen (Vorschrift)"],["Please ___ the cannula with a cannula dressing.","secure","fixieren"],["We need to ___ adequate oxygen supply.","ensure","sicherstellen"],["I need to gain IV ___.","access","Zugang"],["You arrive at the scene and ___ the situation.","assess","beurteilen"],["Can you take a deep ___ for me, please?","breath","Atemzug"],["Sir, can you ___ easily?","breathe","atmen"],["I will advance the needle ___.","carefully","vorsichtig"],["He ___ twenty cigarettes a day. (smoke)","smokes","raucht"],["Have you ever ___ a heart attack?","had","gehabt"]],
+mc:[["„Ich arbeite seit 2023 beim BRK.“",["I have worked for the Red Cross since 2023.","I work for the Red Cross since 2023.","I worked for the Red Cross for 2023.","I am working for the Red Cross since 2023."],"Present perfect + since (Zeitpunkt)."],["Welcher Satz ist richtig?",["When did the pain start?","When did the pain started?","When the pain started?","When does the pain started?"],"Nach did steht das Verb in der Grundform."],["„You should stop smoking“ ist …",["ein Rat","eine Vorschrift","ein Verbot","eine Möglichkeit"],""],["Arzt sagt: Sie müssen jeden Morgen zwei Tabletten nehmen.",["You have to take two pills every morning.","You must not take two pills every morning.","You needn't take two pills every morning.","You might take two pills every morning."],"have to = Regel/Autoritätsperson."],["„Er ist die Treppe hinuntergefallen (und liegt jetzt da)“",["He has fallen down the stairs.","He fell down the stairs yesterday and died.","He falls down the stairs.","He is fallen down the stairs."],"Ergebnis wichtig für jetzt → present perfect."]],
+trans:[["Wir sind vom Rettungsdienst.","We are from the ambulance / rescue service."],["Wir heben den Patienten gerade auf die Liege.","We are lifting the patient onto the stretcher."],["Er spricht kein Deutsch.","He doesn't speak German."],["Tut es hier weh?","Does it hurt here?"],["Sie möchte nicht ins Krankenhaus gehen.","She doesn't want to go to the hospital."],["Nehmen Sie regelmäßig Tabletten ein?","Do you take any tablets/medication regularly?"],["Ich habe den Patienten heute Morgen ins Krankenhaus gebracht.","I took the patient to the hospital this morning."],["Sie brauchen keine Angst zu haben!","You needn't be afraid!"],["Wann ist der Unfall passiert?","When did the accident happen?"]]},
+
+{id:"docs",year:"old",lesson:"I",title:"Documentation & immunization",short:"Dokumente/Impfung",
+notes:[["Dokumente",["ID card · passport · health insurance card · medication plan · vaccination/immunization record (Impfpass) · doctor's report · maternity record (Mutterpass) · child health record","Can you give me your health insurance card, please! · Do you have any medical documentation for me, please?"]],
+["Impfung",["vaccination, immunization („jab“, „shot“) · vaccine · booster shot · antibodies · herd immunity · infectious, contagious","Have you been vaccinated against tetanus? · When did you have your last booster shot? · How up-to-date are you with your vaccinations?"]]],
+vocab:["health insurance card|Versichertenkarte","medication plan|Medikationsplan","immunization record|Impfpass","doctor's report|Arztbericht","maternity record|Mutterpass","child health record|Vorsorgeheft","vaccine|Impfstoff","booster shot|Auffrischungsimpfung","antibodies|Antikörper","contagious|ansteckend","to be immune to|immun sein gegen","herd immunity|Herdenimmunität","preventable death|vermeidbarer Tod","unvaccinated|ungeimpft"],
+gaps:[["Have you been vaccinated ___ tetanus?","against","gegen"],["When did you have your last ___ shot?","booster","Auffrischungs-"],["Keep him out of school until he's not ___ any more.","contagious/infectious","ansteckend"]],
+mc:[["„Impfpass“ heißt …",["immunization record","vaccination certificate","doctor's report","child health record"],"vaccination certificate = Impfbescheinigung (eine bestimmte Impfung)."]],
+trans:[["Haben Sie Ihren Impfpass dabei?","Do you have your immunization record at hand?"]]}
+];
+
+/* ---------- Hilfen ---------- */
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const shuf=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const norm=s=>String(s).toLowerCase().replace(/[’‘`´]/g,"'").replace(/[.,!?;:"()„“…]/g,"").replace(/\s+/g," ").trim();
+const T=id=>TOPICS.find(t=>t.id===id);
+const DAY=864e5, IV=[0,1,2,4,8,16,32];
+const stripTags=s=>s.replace(/<[^>]+>/g,"");
+
+/* Items aufbauen */
+const ITEMS=[];
+TOPICS.forEach(t=>{
+  t.vocab.forEach((v,i)=>{const [en,de]=v.split("|");ITEMS.push({id:t.id+":v:"+i,t:t.id,k:"vocab",en,de})});
+  t.gaps.forEach((g,i)=>ITEMS.push({id:t.id+":g:"+i,t:t.id,k:"gap",q:g[0],a:g[1],hint:g[2]}));
+  t.mc.forEach((m,i)=>ITEMS.push({id:t.id+":m:"+i,t:t.id,k:"mc",q:m[0],opts:m[1],ex:m[2]}));
+  t.trans.forEach((x,i)=>ITEMS.push({id:t.id+":t:"+i,t:t.id,k:"trans",de:x[0],en:x[1]}));
+});
+ITEMS.push({id:"gcs:calc",t:"gcs",k:"gcs"});
+const itemsOf=tid=>ITEMS.filter(i=>i.t===tid);
+const isNow=it=>T(it.t).year==="now";
+
+/* ---------- Konten & Speicher ---------- */
+/* ---------- Online-Speicher (Supabase) ----------
+   SB_URL und SB_KEY eintragen (Project URL und anon/publishable key aus Supabase).
+   Leer = alles bleibt nur in diesem Browser. */
+const SB_URL="https://qkmxwjvjttmewvbjcbaj.supabase.co",SB_KEY="sb_publishable_ilXju5fgtWDR5YqM3BhUkA_os85OKf_";
+function makeSummary(d){const t=d.time&&typeof d.time==="object"?d.time:{},src=t.days&&typeof t.days==="object"?t.days:{},days={};
+  for(let i=0;i<8;i++){const k=dayKey(Date.now()-i*DAY);if(src[k])days[k]=num(src[k])}
+  const its=d.items&&typeof d.items==="object"?d.items:{},nowIt=ITEMS.filter(isNow);let s=0;nowIt.forEach(i=>{const r=its[i.id];if(r&&typeof r==="object")s+=Math.min(num(r.b),4)/4});
+  const tests=Array.isArray(d.tests)?d.tests:[];
+  return {time:{total:num(t.total),days},tests:tests.slice(0,1).map(x=>({d:num(x.d),ok:num(x.ok),tot:num(x.tot)})),n:tests.length,m:Math.round(100*s/nowIt.length)}}
+function makeDb(){
+  if(!SB_URL||!SB_KEY||typeof fetch!=="function")return null;
+  const base=SB_URL.replace(/\/+$/,"")+"/rest/v1/profiles",H={apikey:SB_KEY};
+  if(SB_KEY.startsWith("eyJ"))H.Authorization="Bearer "+SB_KEY;
+  async function req(url,opt={}){let r;
+    try{r=await fetch(url,{...opt,cache:"no-store",headers:{...H,...(opt.headers||{})}})}catch(e){throw Object.assign(new Error("offline"),{code:"unavailable"})}
+    if(!r.ok)throw Object.assign(new Error("HTTP "+r.status),{code:r.status===401||r.status===403?"invalid_argument":"unavailable"});
+    const t=await r.text();return t?JSON.parse(t):null}
+  const obj=x=>x&&typeof x==="object"?x:{};
+  const snap=(id,d)=>({id,exists:!!d,data:()=>d});
+  const listRow=r=>({id:r.key,data:()=>({...obj(r.summary),name:r.name,updated:num(r.updated),deleted:!!r.deleted})});
+  const coll={
+    async get(){return {docs:((await req(base+"?select=key,name,updated,deleted,summary&order=key"))||[]).map(listRow)}},
+    async getFull(){return ((await req(base+"?select=key,name,updated,deleted,data&deleted=eq.false&order=key"))||[]).map(r=>({key:r.key,name:r.name,...obj(r.data),updated:num(r.updated)}))},
+    onSnapshot(cb,err){let last=Date.now(),busy=false;
+      const tick=async force=>{if(busy||document.visibilityState!=="visible"||!(!me||location.hash==="#klasse"))return;
+        if(!force&&Date.now()-last<45e3)return;busy=true;last=Date.now();try{cb(await coll.get())}catch(e){err&&err(e)}busy=false};
+      setInterval(()=>tick(false),5e3);
+      addEventListener("hashchange",()=>{if(location.hash==="#klasse"&&Date.now()-last>1e4)tick(true)});
+      document.addEventListener("visibilitychange",()=>{if(Date.now()-last>2e4)tick(true)})}};
+  return {
+    collection(){return coll},
+    doc(path){const key=String(path).split("/").pop(),q=base+"?key=eq."+encodeURIComponent(key);
+      return {
+        async get(){const rows=await req(q+"&select=key,name,updated,deleted,data");const r=rows&&rows[0];return snap(key,r?{...obj(r.data),name:r.name,updated:num(r.updated),deleted:!!r.deleted}:null)},
+        async head(){const rows=await req(q+"&select=updated,deleted");const r=rows&&rows[0];return r?{updated:num(r.updated),deleted:!!r.deleted}:null},
+        async set(d){const {name,updated,deleted,...rest}=d;
+          /* Löschen = nur als gelöscht markieren; die Daten bleiben in der Datenbank und lassen sich notfalls wiederherstellen. */
+          const body=deleted?{key,name:String(name||key).slice(0,60),updated:num(updated),deleted:true}
+            :{key,name:String(name||key).slice(0,60),updated:num(updated),deleted:false,data:rest,summary:makeSummary(rest)};
+          await req(base+"?on_conflict=key",{method:"POST",headers:{"Content-Type":"application/json",Prefer:"resolution=merge-duplicates,return=minimal"},body:JSON.stringify(body)})}
+      }}
+  }}
+/* Zwei Stände verlustfrei zusammenführen: pro Aufgabe gewinnt der Eintrag mit mehr Übungen, Tests werden vereinigt, Lernzeit pro Tag das Maximum. */
+function mergeProgress(...xs){xs=xs.filter(x=>x&&typeof x==="object"&&!x.deleted);
+  const out={v:1,items:{},tests:[],time:{total:0,days:{}},updated:0},seen=new Set();
+  xs.forEach(x=>{const its=x.items&&typeof x.items==="object"?x.items:{};
+    Object.keys(its).forEach(k=>{const r=its[k];if(!r||typeof r!=="object")return;const o=out.items[k],nr=num(r.r)+num(r.w),no=o?num(o.r)+num(o.w):-1;
+      if(nr>no||(nr===no&&num(r.due)>num(o.due)))out.items[k]={...r}});
+    (Array.isArray(x.tests)?x.tests:[]).forEach(t=>{if(!t||typeof t!=="object")return;const id=[num(t.d),t.title,t.ok,t.tot].join("|");if(!seen.has(id)){seen.add(id);out.tests.push(t)}});
+    out.time=mergeTime(out.time,x.time);out.updated=Math.max(out.updated,num(x.updated))});
+  out.tests.sort((a,b)=>num(b.d)-num(a.d));out.tests=out.tests.slice(0,30);return out}
+function sig(x){x=x||{};const its=x.items&&typeof x.items==="object"?x.items:{},t=x.time&&typeof x.time==="object"?x.time:{},d=t.days&&typeof t.days==="object"?t.days:{};
+  return JSON.stringify([Object.keys(its).sort().map(k=>{const r=its[k]||{};return [k,num(r.b),num(r.r),num(r.w),num(r.due),r.last]}),(Array.isArray(x.tests)?x.tests:[]).map(t=>num(t&&t.d)),num(t.total),Object.keys(d).sort().map(k=>[k,num(d[k])])])}
+const blankP=()=>({v:1,items:{},tests:[],updated:0});
+const ls={get(k){try{return JSON.parse(localStorage.getItem(k)||"null")}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const keyOf=n=>String(n).toLowerCase().replace(/ß/g,"ss").normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/[^a-z0-9]+/g,"-").replace(/^-+|-+$/g,"").slice(0,60);
+const localProfiles=()=>ls.get("met-profiles")||[];
+let P=blankP(),me=null,db=null,dbOK=false,dbWritable=null,saveTimer=null,writing=false,dirty=false,seenRemote=0;
+const dbReady=Promise.resolve().then(()=>{try{db=makeDb()}catch(e){db=null}foot();return db});
+async function login(name){
+  name=String(name).trim().replace(/\s+/g," ").slice(0,40);const key=keyOf(name);if(!key)return;
+  const lp=localProfiles(),known=lp.find(p=>p.key===key);
+  me={key,name:known?known.name:name};ls.set("met-current",me);
+  if(!known){lp.push(me);ls.set("met-profiles",lp)}
+  let local=ls.get("met-p-"+key);
+  if(!local){const old=ls.get("met-progress");if(old&&old.items&&Object.keys(old.items).length&&!ls.get("met-migrated")){local=old;ls.set("met-migrated",1);ls.set("met-p-"+key,old)}}
+  P=local||blankP();dbOK=false;seenRemote=0;S=null;pend=0;lastAct=0;location.hash="#start";route();syncFromDb();
+}
+function logout(){clearTimeout(saveTimer);if(me&&P.updated)ls.set("met-p-"+me.key,P);pend=0;lastAct=0;me=null;P=blankP();S=null;ls.set("met-current",null);if(location.hash==="#start")route();else location.hash="#start"}
+async function syncFromDb(){
+  const d=await dbReady;if(!d||!me)return;const k=me.key;
+  try{const snap=await d.doc("profiles/"+k).get();if(!me||me.key!==k)return;dbOK=true;
+    const r=snap.exists?snap.data():null;
+    if(r&&r.deleted){if(num(r.updated)<P.updated)pushDb()}
+    else if(r){
+      if(typeof r.name==="string"&&r.name.trim()){me.name=r.name.slice(0,40);ls.set("met-current",me)}
+      seenRemote=num(r.updated);
+      if(num(r.updated)!==P.updated||sig(r)!==sig(P)){
+        const before=sig(P),m=mergeProgress(P,r);Object.assign(P,m);
+        if(sig(m)!==sig(r)){P.updated=Math.max(Date.now(),num(r.updated)+1);ls.set("met-p-"+k,P);pushDb()}
+        else{P.updated=num(r.updated);ls.set("met-p-"+k,P)}
+        if(sig(P)!==before&&!(S&&!S.done))route()}}
+    else pushDb();
+  }catch(e){}renderWho();foot()}
+/* Vor jedem Hochladen kurz prüfen, ob ein anderes Gerät inzwischen etwas gespeichert hat; dann erst zusammenführen. */
+async function pushDb(){
+  if(!db||!me||dbWritable===false)return;if(writing){dirty=true;return}writing=true;const k=me.key;
+  try{const h=await db.doc("profiles/"+k).head();
+    if(h&&!h.deleted&&h.updated!==seenRemote&&h.updated!==P.updated){const s=await db.doc("profiles/"+k).get();
+      if(me&&me.key===k&&s.exists){Object.assign(P,mergeProgress(P,s.data()));P.updated=Math.max(Date.now(),h.updated+1);ls.set("met-p-"+k,P)}}
+    if(me&&me.key===k){await db.doc("profiles/"+k).set({name:me.name,items:P.items,tests:P.tests,time:P.time||{total:0,days:{}},updated:P.updated});seenRemote=P.updated;dbWritable=true;dbOK=true}}
+  catch(e){if(e&&e.code==="invalid_argument"&&dbWritable!==true)dbWritable=false}
+  writing=false;foot();if(dirty){dirty=false;pushDb()}}
+function save(){if(!me)return;P.updated=Date.now();ls.set("met-p-"+me.key,P);clearTimeout(saveTimer);saveTimer=setTimeout(pushDb,1500)}
+function foot(){const src=" Inhalte: deine Handouts und Arbeitsblätter aus E (Lesson VI) und E 2 (Lesson I–V).";
+  $("#foot").textContent=(!me?"":!db?`Fortschritt von ${me.name} wird in diesem Browser gespeichert (Online-Speicher ist noch nicht eingerichtet).`:dbOK&&dbWritable!==false?`Fortschritt von ${me.name} wird online gespeichert und ist auf jedem Gerät abrufbar.`:`Online-Speicher gerade nicht erreichbar. Fortschritt von ${me.name} wird in diesem Browser gespeichert und beim nächsten Öffnen hochgeladen.`)+src}
+function renderWho(){$("#who").innerHTML=me?`<span class=tmr title="Gezählt wird nur aktive Lernzeit"><i class=dot id=tdot></i><span id=tmr></span></span><span>Angemeldet als <b>${esc(me.name)}</b></span><button class=wbtn data-act=logout>Konto wechseln</button>`:"";if(me)drawTimer()}
+function vLogin(){
+  setNav("");
+  view(`<div class=q style="max-width:600px"><div class=panel><h2>Wer lernt?</h2><p>Gib deinen Namen ein. Unter diesem Namen werden deine Fortschritte, Wiederholungen und Testergebnisse gespeichert. Ein Passwort brauchst du nicht.</p>
+  <form id=loginf class=row><input type=text id=namein maxlength=40 autocomplete=name placeholder="Vor- und Nachname" style="flex:1 1 240px"><button class=btn>Los geht's</button></form>
+  <p class="muted small">Nimm immer genau denselben Namen, dann findest du dein Konto wieder. Groß- und Kleinschreibung ist egal.</p><div id=plist></div></div>${moveBox()}</div>`);
+  setTimeout(()=>$("#namein")?.focus(),30);drawProfiles()}
+/* ---------- gemeinsame Kontenliste (Klasse) ---------- */
+let canWrite=null,classDocs=null,delAsk=null,delMsg="",delMsgT=0;
+const num=x=>Math.max(0,Number(x)||0);
+function mergeTime(a,b){const out={total:Math.max(num(a&&a.total),num(b&&b.total)),days:{}};
+  [a,b].forEach(t=>{const d=t&&typeof t.days==="object"&&t.days?t.days:{};Object.keys(d).forEach(k=>{out.days[k]=Math.max(out.days[k]||0,num(d[k]))})});return out}
+(async()=>{const d=await dbReady;if(!d)return;
+  canWrite=true;
+  try{const s=await d.collection("profiles").get();classDocs=new Map(s.docs.map(x=>[x.id,x.data()]));dropDeletedLocal();
+    if(await mergeLocal()){const s2=await d.collection("profiles").get();classDocs=new Map(s2.docs.map(x=>[x.id,x.data()]))}}catch(e){}
+  try{d.collection("profiles").onSnapshot(s=>{classDocs=new Map(s.docs.map(x=>[x.id,x.data()]));dropDeletedLocal();refreshClassViews()},()=>{})}catch(e){}
+  refreshClassViews();foot()})();
+/* Konten, die nur in diesem Browser liegen, werden online ergänzt (nur wenn online nichts Neueres steht). Nichts wird überschrieben, was neuer ist. */
+async function mergeLocal(){let n=0;for(const p of localProfiles()){
+  if(me&&p.key===me.key)continue;const l=ls.get("met-p-"+p.key);if(!l||!l.updated)continue;const r=classDocs.get(p.key);
+  if(r&&num(r.updated)>=l.updated)continue;
+  try{const s=await db.doc("profiles/"+p.key).get(),full=s.exists&&!s.data().deleted?s.data():null,m=mergeProgress(l,full);m.updated=Math.max(l.updated,num(full&&full.updated));
+    await db.doc("profiles/"+p.key).set({name:full&&full.name||p.name,items:m.items,tests:m.tests,time:m.time,updated:m.updated});ls.set("met-p-"+p.key,m);n++}catch(e){}}
+  return n}
+/* Ein Konto, das woanders gelöscht wurde, verschwindet auch hier – aber nur, wenn hier seitdem nicht weitergelernt wurde. */
+function dropDeletedLocal(){if(!classDocs)return;let ch=false;
+  const lp=localProfiles().filter(p=>{const r=classDocs.get(p.key);if(!r||!r.deleted)return true;
+    const l=me&&me.key===p.key?P:ls.get("met-p-"+p.key);if(((l&&l.updated)||0)>num(r.updated))return true;
+    try{localStorage.removeItem("met-p-"+p.key)}catch(e){};ch=true;
+    if(me&&me.key===p.key){delMsg=`Das Konto „${me.name}“ wurde gelöscht.`;delMsgT=Date.now()+1e4;logout()}return false});
+  if(ch)ls.set("met-profiles",lp)}
+function allProfiles(){const m=new Map();
+  localProfiles().forEach(p=>m.set(p.key,{key:p.key,name:p.name,local:true,online:false,data:ls.get("met-p-"+p.key)}));
+  if(classDocs)classDocs.forEach((d,k)=>{if(!d||d.deleted)return;const nm=typeof d.name==="string"&&d.name.trim()?d.name.trim().slice(0,40):k;const e=m.get(k);
+    m.set(k,{key:k,name:e?e.name:nm,local:!!e,online:true,data:e&&e.data&&(e.data.updated||0)>num(d.updated)?e.data:d})});
+  if(me&&m.has(me.key))m.get(me.key).data=P;
+  return [...m.values()].sort((a,b)=>a.name.localeCompare(b.name,"de"))}
+function pstats(d){const t=d&&d.time&&typeof d.time==="object"?d.time:{},days=t.days&&typeof t.days==="object"?t.days:{};
+  let week=0;for(let i=0;i<7;i++)week+=num(days[dayKey(Date.now()-i*DAY)]);
+  const its=d&&d.items&&typeof d.items==="object"?d.items:{},nowIt=ITEMS.filter(isNow);let s=0;nowIt.forEach(i=>{const r=its[i.id];if(r&&typeof r==="object")s+=Math.min(num(r.b),4)/4});
+  const tests=Array.isArray(d&&d.tests)?d.tests:[],lt=tests[0];
+  return {today:num(days[dayKey(Date.now())]),week,total:num(t.total),m:d&&!d.items&&typeof d.m==="number"?d.m:Math.round(100*s/nowIt.length),last:lt&&num(lt.tot)?Math.round(100*num(lt.ok)/num(lt.tot)):null,n:tests.length}}
+function msgBox(){return delMsg&&Date.now()<delMsgT?`<div class="fb info" style="margin-bottom:14px">${esc(delMsg)}</div>`:""}
+function confirmBox(){return delAsk?`<div class="fb bad" style="margin-bottom:16px"><b>Konto „${esc(delAsk.name)}“ wirklich löschen?</b> Das Konto verschwindet mit allen Fortschritten, Testergebnissen und Lernzeiten für alle Geräte.<div class=row style="margin-top:10px"><button class=btn data-act=delyes>Ja, endgültig löschen</button><button class="btn alt" data-act=delno>Abbrechen</button></div></div>`:""}
+function drawProfiles(){const box=$("#plist");if(!box)return;const list=allProfiles();
+  box.innerHTML=msgBox()+confirmBox()+(list.length?`<h3 style="margin-top:18px">Vorhandene Konten</h3><div class=plist>${list.map(p=>`<div class=prow><button class="btn alt pname" data-act=pickprofile data-name="${esc(p.name)}">${esc(p.name)}</button><button class=xbtn data-act=delprofile data-key="${esc(p.key)}" data-name="${esc(p.name)}" aria-label="Konto ${esc(p.name)} löschen">Löschen</button></div>`).join("")}</div>`:"")}
+function refreshClassViews(){if(!me)drawProfiles();else if(location.hash==="#klasse"){if($("#klist"))drawKlasse();else vKlasse()}}
+async function deleteProfile(key,name){delAsk=null;
+  const r=classDocs&&classDocs.get(key),online=!!r&&!r.deleted;let ok=true;
+  if(online){if(!db||canWrite===false){ok=false;delMsg=`„${name}“ kann nicht gelöscht werden: Online-Konten darf nur löschen, wer die Seite bearbeiten darf.`}
+    else{try{await db.doc("profiles/"+key).set({name,deleted:true,updated:Date.now()})}catch(e){ok=false;delMsg=`„${name}“ konnte gerade nicht gelöscht werden. Versuch es noch einmal.`}}}
+  if(ok){ls.set("met-profiles",localProfiles().filter(p=>p.key!==key));try{localStorage.removeItem("met-p-"+key)}catch(e){}delMsg=`Konto „${name}“ wurde gelöscht.`;if(me&&me.key===key){delMsgT=Date.now()+1e4;logout();return}}
+  delMsgT=Date.now()+1e4;refreshClassViews()}
+function drawKlasse(){const box=$("#klist");if(!box)return;
+  const list=allProfiles();
+  const note=!db?"Der Online-Speicher ist noch nicht eingerichtet. Du siehst nur die Konten dieses Browsers.":!classDocs?"Die gemeinsame Liste ist gerade nicht erreichbar. Du siehst nur die Konten dieses Browsers.":"Alle Konten sind online gespeichert und für jeden sichtbar, der die Seite öffnet.";
+  box.innerHTML=`<p class=muted style="margin-top:-6px">${esc(note)}</p>${msgBox()}${confirmBox()}
+  ${list.length?`<div class=scroll><table class="stack klasse"><thead><tr><th>Name</th><th>Heute</th><th>7 Tage</th><th>Gesamt</th><th>Lesson VI sicher</th><th>Letzter Test</th><th></th></tr></thead><tbody>${list.map(p=>{const s=pstats(p.data);return `<tr><td data-l="Name"><b>${esc(p.name)}</b>${me&&me.key===p.key?` <span class=tag>du</span>`:""}${!p.online?` <span class="muted small">nur dieser Browser</span>`:""}</td><td data-l="Heute">${fmtDur(s.today)}</td><td data-l="7 Tage">${fmtDur(s.week)}</td><td data-l="Gesamt">${fmtDur(s.total)}</td><td data-l="Lesson VI sicher"><span class=mbar><i style="width:${Math.max(s.m,2)}%"></i></span> ${s.m} %</td><td data-l="Letzter Test">${s.last===null?"–":s.last+" %"}</td><td data-l=""><button class=xbtn data-act=delprofile data-key="${esc(p.key)}" data-name="${esc(p.name)}">Löschen</button></td></tr>`}).join("")}</tbody></table></div>`:`<p class=muted>Noch keine Konten.</p>`}`}
+function vKlasse(){view(`<h2>Klasse</h2><div id=klist></div>${moveBox()}`);drawKlasse()}
+/* ---------- Umzug & Sicherung ---------- */
+function moveBox(){return `<details class="panel move"><summary>Umzug &amp; Sicherung</summary>
+  <h3>Fortschritt von der alten Seite übernehmen</h3>
+  <p class=small>Öffne die alte Seite auf claude.ai, gehe dort auf <b>Klasse</b> und tippe auf <b>Für Umzug exportieren</b>. Speichere die Datei oder kopiere den Text und füge ihn hier ein. Es wird nichts überschrieben: vorhandene und übernommene Fortschritte werden zusammengeführt.</p>
+  <input type=file id=impfile accept=".json,application/json,text/plain">
+  <textarea id=imptxt rows=3 placeholder="… oder den kopierten Text hier einfügen" style="margin-top:8px"></textarea>
+  <div class=row style="margin-top:10px"><button class=btn data-act=import>Übernehmen</button></div><div id=impmsg></div>
+  <h3 style="margin-top:20px">Sicherung</h3>
+  <p class=small>Lädt alle Konten mit allen Fortschritten als Datei herunter. Die Datei kann oben wieder übernommen werden.</p>
+  <button class="btn alt" data-act=backup>Sicherung herunterladen</button></details>`}
+function exportList(full){const m=new Map();
+  (full||[]).forEach(x=>{if(x&&x.key)m.set(x.key,{key:x.key,name:x.name||x.key,items:x.items||{},tests:x.tests||[],time:x.time||{total:0,days:{}},updated:num(x.updated)})});
+  localProfiles().forEach(p=>{const l=me&&me.key===p.key?P:ls.get("met-p-"+p.key);if(!l)return;const e=m.get(p.key),g=mergeProgress(l,e);
+    m.set(p.key,{key:p.key,name:e?e.name:p.name,items:g.items,tests:g.tests,time:g.time,updated:g.updated})});
+  return {format:"medical-english-trainer",v:1,exported:Date.now(),profiles:[...m.values()]}}
+async function doBackup(){const msg=$("#impmsg");let full=[];
+  if(db){try{full=await db.collection("profiles").getFull()}catch(e){if(msg)msg.innerHTML=`<div class="fb bad">Online-Konten gerade nicht erreichbar. Die Sicherung enthält nur die Konten dieses Browsers.</div>`}}
+  const o=exportList(full),a=document.createElement("a");
+  a.href=URL.createObjectURL(new Blob([JSON.stringify(o)],{type:"application/json"}));a.download="medical-english-sicherung-"+dayKey(Date.now())+".json";
+  document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2e3)}
+async function doImport(){const msg=$("#impmsg"),f=$("#impfile")?.files?.[0];let txt="";
+  try{txt=f?await f.text():$("#imptxt").value}catch(e){}
+  const say=(ok,t)=>{if(msg)msg.innerHTML=`<div class="fb ${ok?"ok":"bad"}" style="margin-top:10px">${esc(t)}</div>`};
+  let o;try{o=JSON.parse(String(txt).trim())}catch(e){say(false,"Das ist keine gültige Umzugs- oder Sicherungsdatei.");return}
+  const list=Array.isArray(o)?o:o&&Array.isArray(o.profiles)?o.profiles:o&&o.items?[o]:null;
+  if(!list||!list.length){say(false,"In der Datei wurden keine Konten gefunden.");return}
+  say(true,"Wird übernommen …");const names=[];
+  for(const x of list){if(!x||typeof x!=="object")continue;
+    const name=String(x.name||x.key||"").trim().replace(/\s+/g," ").slice(0,40),key=keyOf(x.key||name);if(!key||!name)continue;
+    const lp=localProfiles(),known=lp.find(p=>p.key===key);if(!known){lp.push({key,name});ls.set("met-profiles",lp)}
+    let full=null;if(db){try{const sn=await db.doc("profiles/"+key).get();if(sn.exists&&!sn.data().deleted)full=sn.data()}catch(e){}}
+    const mine=me&&me.key===key,local=mine?P:ls.get("met-p-"+key),before=sig(mergeProgress(local,full)),m=mergeProgress(local,x,full);
+    m.updated=sig(m)===before?Math.max(num(m.updated),1):Date.now();
+    const nm=full&&full.name||known&&known.name||name;
+    if(mine){Object.assign(P,m);ls.set("met-p-"+key,P);pushDb()}
+    else{ls.set("met-p-"+key,m);if(db){try{await db.doc("profiles/"+key).set({name:nm,items:m.items,tests:m.tests,time:m.time,updated:m.updated})}catch(e){}}}
+    names.push(nm)}
+  if(db){try{const s2=await db.collection("profiles").get();classDocs=new Map(s2.docs.map(x=>[x.id,x.data()]))}catch(e){}}
+  refreshClassViews();
+  say(!!names.length,names.length?`Übernommen und zusammengeführt: ${names.join(", ")}.`:"In der Datei wurden keine Konten gefunden.");
+  if($("#imptxt"))$("#imptxt").value="";if($("#impfile"))$("#impfile").value=""}
+{const c=ls.get("met-current");if(c&&c.key){me=c;P=ls.get("met-p-"+c.key)||blankP();syncFromDb()}}
+foot();
+
+const rec=id=>P.items[id];
+function grade(id,ok){const r=P.items[id]||{b:0,due:0,r:0,w:0};
+  if(ok){r.b=Math.min(r.b+1,6);r.r++;r.due=Date.now()+IV[r.b]*DAY}else{r.b=1;r.w++;r.due=Date.now()+6e5}
+  r.last=ok?1:0;P.items[id]=r;save()}
+function mastery(tid){const its=itemsOf(tid);let s=0;its.forEach(i=>{const r=rec(i.id);if(r)s+=Math.min(r.b,4)/4});return Math.round(100*s/its.length)}
+const dueItems=()=>ITEMS.filter(i=>{const r=rec(i.id);return r&&r.due<=Date.now()});
+const wrongItems=()=>ITEMS.filter(i=>{const r=rec(i.id);return r&&r.last===0});
+
+/* ---------- Fragen bauen ---------- */
+function prep(it,mode){
+  if(it.k==="vocab"){
+    if(mode==="test"||Math.random()<.5){const dir=Math.random()<.6?"en":"de";
+      const pool=shuf(itemsOf(it.t).filter(x=>x.k==="vocab"&&x.id!==it.id)).slice(0,3);
+      const right=dir==="en"?it.de:it.en;
+      return {...it,k:"vmc",dir,q:dir==="en"?it.en:it.de,right,opts:shuf([right,...pool.map(x=>dir==="en"?x.de:x.en)])}}
+    return {...it,k:"card",dir:Math.random()<.5?"en":"de"}}
+  if(it.k==="mc")return {...it,right:it.opts[0],opts:shuf(it.opts)};
+  if(it.k==="gcs"){const e=1+Math.floor(Math.random()*4),v=1+Math.floor(Math.random()*5),m=1+Math.floor(Math.random()*6),s=e+v+m;
+    const right=s<=8?"severe":s<=12?"moderate":"mild";
+    return {...it,q:`GCS: E${e}V${v}M${m}. How severe is the brain injury?`,right,opts:["severe","moderate","mild"],ex:`E${e} + V${v} + M${m} = ${s} Punkte → ${right} (severe ≤ 8, moderate 9–12, mild 13–15).`}}
+  return {...it};
+}
+const autoGradable=it=>it.k!=="trans";
+
+/* ---------- Sitzung ---------- */
+let S=null;
+function startSession(title,items,mode){
+  if(!items.length){S=null;view(`<div class=panel><h2>Nichts zu tun</h2><p>Hier gibt es gerade keine Aufgaben. Lern zuerst ein Thema oder starte einen Test.</p><button class=btn data-go="#lernen">Zu den Themen</button></div>`);return}
+  S={title,mode,queue:items.map(i=>prep(i,mode)),i:0,done:false,res:[],again:new Set()};
+  location.hash="#session";renderQ()}
+function cur(){return S.queue[S.i]}
+function renderQ(){
+  const it=cur(),t=T(it.t),n=S.queue.length;
+  const head=`<div class=qhead><div><h3 style="margin:0">${esc(S.title)}</h3><span class="muted small">${esc(t.short)} · ${t.year==="now"?"dieses Jahr":"letztes Jahr"}</span></div><div class=row><span class=muted>${S.i+1} / ${n}</span><button class="btn alt" data-act=quit>Beenden</button></div></div><div class=prog><i style="width:${100*S.i/n}%"></i></div>`;
+  let body="";
+  if(it.k==="card"){const front=it.dir==="en"?it.en:it.de,back=it.dir==="en"?it.de:it.en;
+    body=`<div class=kind>Karteikarte · ${it.dir==="en"?"Was heißt das auf Deutsch?":"Wie heißt das auf Englisch?"}</div><div class=qtext>${esc(front)}</div><div id=back hidden><div class=flip>${esc(back)}</div><p class=muted>Warst du richtig?</p><div class=row><button class=btn data-act=card data-ok=1>Gewusst</button><button class="btn alt" data-act=card data-ok=0>Nicht gewusst</button></div></div><div class=row id=showrow><button class="btn y" data-act=flip>Umdrehen</button></div>`}
+  else if(it.k==="vmc"||it.k==="mc"||it.k==="gcs"){
+    body=`<div class=kind>${it.k==="vmc"?(it.dir==="en"?"Was bedeutet …":"Wie heißt es auf Englisch?"):it.k==="gcs"?"GCS-Rechnung":"Auswahl"}</div><div class=qtext>${esc(it.q)}</div><div class=opts>${it.opts.map((o,j)=>`<button class=opt data-act=pick data-j=${j}>${esc(o)}</button>`).join("")}</div>`}
+  else if(it.k==="gap"){
+    body=`<div class=kind>Lückentext · Hinweis: ${esc(it.hint)}</div><div class=qtext>${esc(it.q).replace("___","<span style='color:var(--red)'>_____</span>")}</div><form id=gapf class=row><input type=text id=gapin autocomplete=off autocapitalize=off spellcheck=false placeholder="Fehlendes Wort" style="flex:1 1 220px"><button class=btn>Prüfen</button></form>`}
+  else if(it.k==="trans"){
+    body=`<div class=kind>Übersetze ins Englische</div><div class=qtext>${esc(it.de)}</div><textarea id=trin rows=3 placeholder="Deine Übersetzung"></textarea><div class=row style="margin-top:10px"><button class=btn data-act=trshow>Lösung zeigen</button></div><div id=trres></div>`}
+  view(`<div class=q>${head}<div class=qcard>${body}<div id=fb></div></div></div>`);
+  setTimeout(()=>{$("#gapin")?.focus()},30);
+}
+function feedback(ok,extra){
+  const it=cur();
+  const right=it.k==="gap"?it.a.split("/")[0]:it.k==="card"?"":it.right;
+  if(S.mode==="test"){next();return}
+  $("#fb").innerHTML=`<div class="fb ${ok?"ok":"bad"}"><b>${ok?"Richtig!":"Nicht ganz."}</b>${!ok&&right?` Richtig ist: <b>${esc(right)}</b>`:""}${extra?`<div>${extra}</div>`:""}${it.ex?`<div class="small" style="margin-top:4px">${esc(it.ex)}</div>`:""}</div><div class=row style="margin-top:12px"><button class=btn data-act=next id=nextb>Weiter</button></div>`;
+  $("#nextb").focus();
+}
+function answer(ok,given){
+  const it=cur();S.res.push({it,ok,given});grade(it.id,ok);
+  if(!ok&&S.mode!=="test"&&!S.again.has(it.id)){S.again.add(it.id);S.queue.push(prep(ITEMS.find(x=>x.id===it.id),S.mode))}
+}
+function next(){S.i++;if(S.i>=S.queue.length)finish();else renderQ()}
+function finish(){
+  const res=S.res.filter(r=>autoGradable(r.it)),ok=res.filter(r=>r.ok).length,tot=res.length;
+  const pct=tot?Math.round(100*ok/tot):0;
+  if(S.mode==="test"){
+    const by={};res.forEach(r=>{by[r.it.t]=by[r.it.t]||[0,0];by[r.it.t][1]++;if(r.ok)by[r.it.t][0]++});
+    P.tests.unshift({d:Date.now(),title:S.title,ok,tot,by});P.tests=P.tests.slice(0,30);save();
+    const note=pct>=92?1:pct>=81?2:pct>=67?3:pct>=50?4:pct>=30?5:6;
+    view(`<div class=q><h2>${esc(S.title)} – Ergebnis</h2><div class=grid2 style="grid-template-columns:minmax(0,1fr) minmax(0,1fr)"><div class=panel><div class=res style="color:${pct>=67?"var(--grn)":"var(--red)"}">${pct} %</div><p><b>${ok} von ${tot}</b> richtig · Richtwert Note <b>${note}</b></p><div class=row><button class=btn data-act=retest>Neuer Test</button><button class="btn alt" data-go="#wiederholen">Fehler wiederholen</button></div></div>
+    <div class=panel><h3>Nach Thema</h3>${Object.entries(by).map(([k,v])=>`<div class=row style="justify-content:space-between;border-bottom:1px solid var(--line);padding:6px 0"><span>${esc(T(k).short)}</span><b>${v[0]}/${v[1]}</b></div>`).join("")}</div></div>
+    <h3 style="margin-top:26px">Deine Fehler</h3>${res.filter(r=>!r.ok).map(r=>`<div class="fb bad"><div>${esc(r.it.q||r.it.en||"")}</div><div class=small>Deine Antwort: ${esc(r.given||"–")} · Richtig: <b>${esc(r.it.k==="gap"?r.it.a.split("/")[0]:r.it.right)}</b></div></div>`).join("")||"<p>Keine Fehler. Stark!</p>"}</div>`);
+    S.lastTest=S.scope;
+  }else{
+    view(`<div class=q><div class=panel><h2>Geschafft!</h2><p><b>${ok} von ${tot}</b> automatisch geprüften Aufgaben richtig${tot?` (${pct} %)`:""}. Was du nicht wusstest, kommt beim Wiederholen bald wieder dran.</p><div class=row><button class=btn data-go="#start">Zur Übersicht</button><button class="btn alt" data-go="#test">Test machen</button></div></div></div>`)}
+  S.done=true;
+}
+
+/* ---------- Ansichten ---------- */
+function view(html){$("#view").innerHTML=html}
+function setNav(h){document.querySelectorAll("#nav a").forEach(a=>a.classList.toggle("on",a.getAttribute("href")===h))}
+function lageRows(list){return list.map(t=>{const m=mastery(t.id);return `<div class="t ${t.year==="old"?"old":""}" data-topic="${t.id}"><span class=name>${esc(t.title)}</span><span class=pct>${m} %</span><div class=bar><i style="width:${Math.max(m,2)}%"></i></div></div>`}).join("")}
+function vStart(){
+  const due=dueItems(),dn=due.filter(isNow).length,seen=Object.keys(P.items).length,last=P.tests[0];
+  const now=TOPICS.filter(t=>t.year==="now"),old=TOPICS.filter(t=>t.year==="old");
+  view(`<div class=grid2>
+  <div>
+    <div class=panel>
+      <h3>Heute fällig</h3>
+      <div class=big>${due.length}</div>
+      <p class=muted>${due.length?`Karten zum Wiederholen, davon ${dn} aus diesem Jahr.`:seen?"Alles wiederholt. Lern neue Karten oder mach einen Test.":"Du startest frisch. Fang mit einem Thema von Lesson VI an."}</p>
+      <div class=row>${due.length?`<button class=btn data-act=review>Wiederholen</button>`:`<button class=btn data-act=newcards>Neue Karten lernen</button>`}<button class="btn y" data-act=quicktest>Test starten</button></div>
+    </div>
+    ${timePanel()}
+    <div class=panel style="margin-top:16px">
+      <h3>Letzter Test</h3>
+      ${last?`<p><b style="font-size:28px">${Math.round(100*last.ok/last.tot)} %</b> · ${last.ok}/${last.tot} · ${new Date(last.d).toLocaleDateString("de-DE")}<br><span class=muted>${esc(last.title)}</span></p>`:`<p class=muted>Noch kein Test. Der Test prüft vor allem die Themen dieses Jahres.</p>`}
+    </div>
+  </div>
+  <div class=lage>
+    <h2>Lagebild</h2>
+    <p class="muted small" style="margin-top:-6px">Wie sicher du in jedem Thema bist. Tippe ein Thema an, um es zu lernen.</p>
+    <h3 style="margin-top:14px"><span class=tag>Schwerpunkt</span> Dieses Jahr · Lesson VI</h3>${lageRows(now)}
+    <h3 style="margin-top:22px"><span class="tag g">Stütze</span> Letztes Jahr · Lesson I–V</h3>${lageRows(old)}
+  </div></div>`)}
+function timePanel(){
+  const t=tdata(),days=[...Array(7)].map((_,i)=>{const d=Date.now()-(6-i)*DAY;return {k:dayKey(d),l:new Date(d).toLocaleDateString("de-DE",{weekday:"short"}),s:t.days[dayKey(d)]||0}});
+  const week=days.reduce((a,d)=>a+d.s,0),max=Math.max(...days.map(d=>d.s),600);
+  return `<div class=panel style="margin-top:16px"><h3>Lernzeit</h3>
+  <div class=tstats><div><span class=muted>Heute</span><b>${fmtDur(days[6].s)}</b></div><div><span class=muted>7 Tage</span><b>${fmtDur(week)}</b></div><div><span class=muted>Gesamt</span><b>${fmtDur(t.total||0)}</b></div></div>
+  <div class=week>${days.map((d,i)=>`<div class=wd title="${d.l}: ${fmtDur(d.s)}"><div class=wcol><i style="height:${Math.max(d.s?4:0,Math.round(100*d.s/max))}%" class="${i===6?"today":""}"></i></div><span>${d.l}</span></div>`).join("")}</div>
+  <p class="muted small" style="margin:10px 0 0">Gezählt wird nur aktives Lernen: Antworten, Tippen, Umdrehen von Karten, Lesen der Themen mit Scrollen. Kommt 2 Minuten lang keine Lernaktion, wird die Zeit seit der letzten Aktion nicht gezählt. Mausbewegungen zählen nicht.</p></div>`}
+function vLernen(){
+  const card=t=>`<button class="tc ${t.year==="now"?"now":""}" data-topic="${t.id}"><b>${esc(t.title)}</b><span class="muted small">Lesson ${t.lesson} · ${itemsOf(t.id).length} Aufgaben · ${mastery(t.id)} % sicher</span></button>`;
+  view(`<h2>Themen dieses Jahres <span class=tag>Schwerpunkt</span></h2><div class=cards>${TOPICS.filter(t=>t.year==="now").map(card).join("")}</div>
+  <h2 style="margin-top:34px">Letztes Jahr <span class="tag g">Wiederholen & Nachschlagen</span></h2><p class=muted style="margin-top:-6px">Grundlagen, auf die Lesson VI aufbaut. Nutze sie als Stütze und wiederhole sie nebenbei.</p><div class=cards>${TOPICS.filter(t=>t.year==="old").map(card).join("")}</div>`)}
+function vTopic(id){
+  const t=T(id);if(!t)return vLernen();
+  const v=t.vocab.map(x=>x.split("|"));
+  view(`<p><a href="#lernen" style="color:var(--red)">← Alle Themen</a></p>
+  <div class=row style="justify-content:space-between;align-items:flex-end"><div><span class="tag ${t.year==="now"?"":"g"}">${t.year==="now"?"Dieses Jahr":"Letztes Jahr"} · Lesson ${t.lesson}</span><h2 style="margin-top:8px">${esc(t.title)}</h2></div>
+  <div class=row><button class=btn data-act=practice data-t="${id}" data-m=all>Alles üben</button><button class="btn alt" data-act=practice data-t="${id}" data-m=cards>Nur Vokabeln</button>${t.trans.length?`<button class="btn alt" data-act=practice data-t="${id}" data-m=trans>Übersetzen</button>`:""}<button class="btn y" data-act=topictest data-t="${id}">Thementest</button></div></div>
+  <div class=grid2 style="margin-top:18px;grid-template-columns:minmax(0,7fr) minmax(0,5fr)">
+   <div class=notes>${t.notes.map(([h,l])=>`<section><h3>${h}</h3><ul>${l.map(x=>`<li>${x}</li>`).join("")}</ul></section>`).join("")}</div>
+   <div><h3>Vokabeln (${v.length})</h3><input type=search id=vs placeholder="Vokabel suchen"><div class=scroll style="margin-top:8px"><table id=vt><thead><tr><th>English</th><th>Deutsch</th></tr></thead><tbody>${v.map(([e,d])=>`<tr><td><b>${esc(e)}</b></td><td>${esc(d)}</td></tr>`).join("")}</tbody></table></div></div>
+  </div>`);
+  $("#vs").oninput=e=>{const q=norm(e.target.value);document.querySelectorAll("#vt tbody tr").forEach(r=>r.hidden=q&&!norm(r.textContent).includes(q))};
+}
+function vWiederholen(){
+  const due=dueItems(),wr=wrongItems(),nowNew=ITEMS.filter(i=>isNow(i)&&!rec(i.id));
+  view(`<h2>Wiederholen</h2><p class=muted style="margin-top:-6px">Karteikasten-Prinzip: Was du weißt, kommt in immer größeren Abständen wieder (1, 2, 4, 8, 16, 32 Tage). Was du nicht weißt, kommt sofort wieder.</p>
+  <div class=cards style="margin-top:16px">
+   <div class=panel><h3>Fällig</h3><div class=big>${due.length}</div><p class=muted>Dieses Jahr ${due.filter(isNow).length} · letztes Jahr ${due.filter(i=>!isNow(i)).length}</p><button class=btn data-act=review ${due.length?"":"disabled"}>Fällige wiederholen</button></div>
+   <div class=panel><h3>Zuletzt falsch</h3><div class=big>${wr.length}</div><p class=muted>Aufgaben, die du beim letzten Mal nicht wusstest.</p><button class=btn data-act=wrong ${wr.length?"":"disabled"}>Fehler üben</button></div>
+   <div class=panel><h3>Neu aus Lesson VI</h3><div class=big>${nowNew.length}</div><p class=muted>Noch nie geübte Aufgaben aus diesem Jahr.</p><button class=btn data-act=newcards ${nowNew.length?"":"disabled"}>12 neue lernen</button></div>
+   <div class=panel><h3>Nebenbei: letztes Jahr</h3><p class=muted>Gemischte Runde mit 12 Aufgaben aus Lesson I–V, als Stütze für die neuen Themen.</p><button class="btn alt" data-act=oldmix>Runde starten</button></div>
+  </div>`)}
+function vTest(){
+  view(`<h2>Lernerfolgskontrolle</h2><p class=muted style="margin-top:-6px">15 Fragen, automatisch ausgewertet. Erst am Ende siehst du Ergebnis, Richtwert-Note und deine Fehler.</p>
+  <div class=cards style="margin-top:16px">
+   <div class="panel"><h3>Dieses Jahr</h3><p class=muted>Nur Lesson VI: BLS, X-ABCDE, GCS, Kommunikation, Atemweg.</p><button class=btn data-act=test data-s=now>Start</button></div>
+   <div class="panel"><h3>Gemischt 70 / 30</h3><p class=muted>11 Fragen aus diesem Jahr, 4 aus dem letzten Jahr.</p><button class="btn y" data-act=test data-s=mix>Start</button></div>
+   <div class="panel"><h3>Ein Thema</h3><select id=tsel>${TOPICS.map(t=>`<option value="${t.id}">${esc(t.short)}${t.year==="now"?" (dieses Jahr)":""}</option>`).join("")}</select><button class="btn alt" style="margin-top:10px" data-act=test data-s=topic>Start</button></div>
+  </div>
+  <h3 style="margin-top:28px">Verlauf</h3>${P.tests.length?`<div class=scroll><table class=hist><thead><tr><th>Datum</th><th>Test</th><th>Richtig</th><th>%</th></tr></thead><tbody>${P.tests.map(x=>`<tr><td>${new Date(x.d).toLocaleDateString("de-DE")}</td><td>${esc(x.title)}</td><td>${x.ok}/${x.tot}</td><td><b>${Math.round(100*x.ok/x.tot)}</b></td></tr>`).join("")}</tbody></table></div>`:`<p class=muted>Noch keine Tests gemacht.</p>`}`)}
+function buildTest(scope,tid){
+  const pool=f=>shuf(ITEMS.filter(i=>autoGradable(i)&&f(i)));
+  if(scope==="topic")return {title:"Thementest: "+T(tid).short,items:pool(i=>i.t===tid).slice(0,15)};
+  if(scope==="now")return {title:"Test: dieses Jahr",items:pool(isNow).slice(0,15)};
+  return {title:"Test: gemischt 70/30",items:shuf([...pool(isNow).slice(0,11),...pool(i=>!isNow(i)).slice(0,4)])};
+}
+
+/* ---------- Routing & Ereignisse ---------- */
+function route(){
+  renderWho();foot();
+  if(!me){vLogin();return}
+  {const was=wasLearning;wasLearning=learningView();if(wasLearning&&!was){lastAct=Date.now();pend=0}if(!wasLearning)pend=0}
+  const h=location.hash||"#start";
+  if(h==="#session"&&S&&!S.done){setNav("");return}
+  if(h==="#session"){location.hash="#start";return}
+  if(h.startsWith("#thema-")){setNav("#lernen");vTopic(h.slice(7));return}
+  setNav(h);
+  ({"#lernen":vLernen,"#wiederholen":vWiederholen,"#test":vTest,"#klasse":vKlasse}[h]||vStart)();
+  window.scrollTo(0,0);
+}
+addEventListener("hashchange",route);
+document.addEventListener("submit",e=>{
+  if(e.target.id==="loginf"){e.preventDefault();login($("#namein").value);return}
+  if(e.target.id!=="gapf")return;e.preventDefault();
+  const it=cur(),inp=$("#gapin");if(!inp||inp.disabled)return;
+  const val=inp.value,ok=it.a.split("/").map(norm).includes(norm(val));
+  if(!val.trim())return;inp.disabled=true;answer(ok,val);
+  inp.style.borderColor=ok?"var(--grn)":"var(--red)";feedback(ok);
+});
+document.addEventListener("click",e=>{
+  const b=e.target.closest("[data-act],[data-go],[data-topic]");if(!b)return;
+  if(b.dataset.go){location.hash=b.dataset.go;return}
+  if(b.dataset.topic&&!b.dataset.act){location.hash="#thema-"+b.dataset.topic;return}
+  const a=b.dataset.act,it=S&&!S.done?cur():null;
+  if(a==="flip"){$("#back").hidden=false;$("#showrow").hidden=true}
+  else if(a==="card"){const ok=b.dataset.ok==="1";answer(ok);if(S.mode==="test")next();else next()}
+  else if(a==="pick"){if(document.querySelector(".opt[disabled]"))return;const pick=it.opts[+b.dataset.j],ok=pick===it.right;
+    document.querySelectorAll(".opt").forEach(o=>{o.disabled=true;if(o.textContent===it.right)o.classList.add("ok")});if(!ok)b.classList.add("bad");answer(ok,pick);feedback(ok)}
+  else if(a==="trshow"){const mine=$("#trin").value.trim();b.hidden=true;$("#trin").readOnly=true;
+    $("#trres").innerHTML=`<div class="fb info"><div class=kind>Musterlösung</div><b>${esc(it.en)}</b></div><p class=muted>Wie gut war deine Übersetzung?</p><div class=row><button class=btn data-act=trrate data-ok=1>Richtig</button><button class="btn alt" data-act=trrate data-ok=0>Falsch / unsicher</button></div>`}
+  else if(a==="trrate"){answer(b.dataset.ok==="1",$("#trin").value);next()}
+  else if(a==="next")next();
+  else if(a==="quit"){S.done=true;location.hash="#start"}
+  else if(a==="review"){const d=dueItems().sort((x,y)=>rec(x.id).due-rec(y.id).due);const n=d.filter(isNow).slice(0,18),o=d.filter(i=>!isNow(i)).slice(0,7);startSession("Wiederholung",shuf([...n,...o]),"review")}
+  else if(a==="wrong")startSession("Fehler üben",shuf(wrongItems()).slice(0,20),"review");
+  else if(a==="newcards")startSession("Neue Karten · Lesson VI",shuf(ITEMS.filter(i=>isNow(i)&&!rec(i.id))).slice(0,12),"practice");
+  else if(a==="oldmix")startSession("Nebenbei: letztes Jahr",shuf(ITEMS.filter(i=>!isNow(i))).slice(0,12),"practice");
+  else if(a==="practice"){const t=b.dataset.t,m=b.dataset.m;let its=itemsOf(t);
+    if(m==="cards")its=its.filter(i=>i.k==="vocab");if(m==="trans")its=its.filter(i=>i.k==="trans");
+    startSession((m==="cards"?"Vokabeln: ":m==="trans"?"Übersetzen: ":"Üben: ")+T(t).short,shuf(its).slice(0,25),"practice")}
+  else if(a==="topictest"){const x=buildTest("topic",b.dataset.t);startSession(x.title,x.items,"test")}
+  else if(a==="test"){const x=buildTest(b.dataset.s,$("#tsel")?.value);startSession(x.title,x.items,"test")}
+  else if(a==="quicktest"){const x=buildTest("mix");startSession(x.title,x.items,"test")}
+  else if(a==="retest"){location.hash="#test"}
+  else if(a==="pickprofile")login(b.dataset.name);
+  else if(a==="import"){b.disabled=true;doImport().finally(()=>{b.disabled=false})}
+  else if(a==="backup")doBackup();
+  else if(a==="delprofile"){delAsk={key:b.dataset.key,name:b.dataset.name};refreshClassViews();(document.querySelector(".fb.bad")||{}).scrollIntoView?.({block:"center"})}
+  else if(a==="delno"){delAsk=null;refreshClassViews()}
+  else if(a==="delyes"){if(delAsk)deleteProfile(delAsk.key,delAsk.name)}
+  else if(a==="logout")logout();
+});
+
+/* ---------- Lernzeit ---------- */
+/* Gezählt wird nur in Lernansichten (Übung/Test, Themenseite), bei sichtbarem und aktivem Fenster.
+   Lernaktionen: Tippen, Klick auf Antworten/Knöpfe, Lesen mit Scrollen (Themenseite).
+   Die Zeit seit der letzten Aktion wird erst gutgeschrieben, wenn innerhalb von 2 Minuten die nächste Aktion folgt.
+   Sonst wird sie verworfen. Mausbewegungen zählen nie. */
+const IDLE=120;let pend=0,lastAct=0,lastScrollY=0,timing=false,wasLearning=false;
+const dayKey=d=>{const x=new Date(d);return x.getFullYear()+"-"+String(x.getMonth()+1).padStart(2,"0")+"-"+String(x.getDate()).padStart(2,"0")};
+const fmtDur=s=>{const m=Math.floor(s/60);return m<60?m+" min":Math.floor(m/60)+" h "+(m%60)+" min"};
+const tdata=()=>P.time||(P.time={total:0,days:{}});
+function learningView(){const h=location.hash;return !!me&&((h==="#session"&&!!S&&!S.done)||h.startsWith("#thema-"))}
+function commit(){if(!me||pend<1){pend=0;return}const t=tdata(),k=dayKey(Date.now());t.total+=pend;t.days[k]=(t.days[k]||0)+pend;pend=0;
+  const ks=Object.keys(t.days).sort();while(ks.length>120)delete t.days[ks.shift()];save()}
+function act(){if(!learningView())return;const now=Date.now();if(lastAct&&now-lastAct<=IDLE*1e3)commit();else pend=0;lastAct=now}
+function drawTimer(){const el=$("#tmr");if(!el)return;el.textContent="Lernzeit heute "+fmtDur((tdata().days[dayKey(Date.now())]||0)+pend);
+  $("#tdot").classList.toggle("on",timing);$("#tdot").title=timing?"Zählt gerade":"Pausiert"}
+setInterval(()=>{
+  const lv=learningView(),idle=!lastAct||Date.now()-lastAct>IDLE*1e3;
+  if(lv&&idle)pend=0;
+  timing=lv&&!idle&&document.visibilityState==="visible"&&document.hasFocus();
+  if(timing)pend++;drawTimer()},1000);
+document.addEventListener("keydown",e=>{if(!["Shift","Control","Alt","Meta","CapsLock","Tab"].includes(e.key))act()},true);
+document.addEventListener("click",e=>{if(e.target.closest("button,a,input,textarea,select,[data-act],[data-topic]"))act()},true);
+addEventListener("scroll",()=>{if(location.hash.startsWith("#thema-")&&Math.abs(scrollY-lastScrollY)>=200){lastScrollY=scrollY;act()}},{passive:true});
+addEventListener("pagehide",()=>{pend=0});
+route();
+}
+</script>
+</body>
+</html>
