@@ -546,7 +546,7 @@ foot();
 const rec=id=>P.items[id];
 function grade(id,ok){const r=P.items[id]||{b:0,due:0,r:0,w:0};
   if(ok){r.b=Math.min(r.b+1,6);r.r++;r.due=Date.now()+IV[r.b]*DAY}else{r.b=1;r.w++;r.due=Date.now()+6e5}
-  r.last=ok?1:0;P.items[id]=r;save()}
+  r.last=ok?1:0;r.t=Date.now();P.items[id]=r;save()}
 function mastery(tid){const its=itemsOf(tid);let s=0;its.forEach(i=>{const r=rec(i.id);if(r)s+=Math.min(r.b,4)/4});return Math.round(100*s/its.length)}
 const dueItems=()=>ITEMS.filter(i=>{const r=rec(i.id);return r&&r.due<=Date.now()});
 const wrongItems=()=>ITEMS.filter(i=>{const r=rec(i.id);return r&&r.last===0});
@@ -711,7 +711,9 @@ const partPts=p=>(p.n.vocab||0)+(p.n.gap||0)+(p.n.mc||0)+2*(p.n.trans||0);
 const fmtClock=ms=>{const s=Math.max(0,Math.ceil(ms/1e3));return Math.floor(s/60)+":"+String(s%60).padStart(2,"0")};
 function vAnswers(en){const out=new Set(),add=x=>{x=norm(x);if(x){out.add(x);out.add(x.replace(/^to /,""))}};
   add(en);add(en.replace(/\([^)]*\)/g," "));(en.match(/\(([^)]*)\)/g)||[]).forEach(m=>add(m.slice(1,-1)));en.split(/\s*[\/;,]\s*/).forEach(add);return out}
-function spread(items,n){const by={};shuf(items).forEach(i=>(by[i.t]=by[i.t]||[]).push(i));const ks=shuf(Object.keys(by)),out=[];let k=0;
+/* Rotation: noch nie gestellte Fragen zuerst, danach die am längsten nicht gestellten (mit etwas Zufall). Gilt pro Konto auf allen Geräten. */
+function freshSort(items){const now=Date.now();return items.map(i=>{const r=P.items[i.id],age=r&&r.t?now-r.t:r?90*DAY:3650*DAY;return [age*(.75+.5*Math.random()),i]}).sort((a,b)=>b[0]-a[0]).map(x=>x[1])}
+function spread(items,n){const by={};freshSort(items).forEach(i=>(by[i.t]=by[i.t]||[]).push(i));const ks=shuf(Object.keys(by)),out=[];let k=0;
   while(out.length<n&&ks.some(t=>by[t].length)){const t=ks[k++%ks.length];if(by[t].length)out.push(by[t].shift())}return out}
 function buildExam(pids,lvl){const q=[];
   EXAM.parts.filter(p=>pids.includes(p.id)).forEach(p=>{const its=ITEMS.filter(i=>p.topics.includes(i.t)),n=p.n,voc=spread(its.filter(i=>i.k==="vocab"),(n.vocab||0)+(lvl===3?(n.mc||0):0));
@@ -771,9 +773,9 @@ function vTest(){
   </div>
   <h3 style="margin-top:28px">Verlauf</h3>${P.tests.length?`<div class=scroll><table class=hist><thead><tr><th>Datum</th><th>Test</th><th>Richtig</th><th>%</th></tr></thead><tbody>${P.tests.map(x=>`<tr><td>${new Date(x.d).toLocaleDateString("de-DE")}</td><td>${esc(x.title)}</td><td>${x.ok}/${x.tot}</td><td><b>${Math.round(100*x.ok/x.tot)}</b></td></tr>`).join("")}</tbody></table></div>`:`<p class=muted>Noch keine Tests gemacht.</p>`}`)}
 function buildTest(scope,tid){
-  const pool=f=>shuf(ITEMS.filter(i=>autoGradable(i)&&f(i)));
-  if(scope==="topic")return {title:"Thementest: "+T(tid).short,items:pool(i=>i.t===tid).slice(0,15)};
-  if(scope==="now")return {title:"Test: dieses Jahr",items:pool(isNow).slice(0,15)};
+  const pool=f=>freshSort(ITEMS.filter(i=>autoGradable(i)&&f(i)));
+  if(scope==="topic")return {title:"Thementest: "+T(tid).short,items:shuf(pool(i=>i.t===tid).slice(0,15))};
+  if(scope==="now")return {title:"Test: dieses Jahr",items:shuf(pool(isNow).slice(0,15))};
   return {title:"Test: gemischt 70/30",items:shuf([...pool(isNow).slice(0,11),...pool(i=>!isNow(i)).slice(0,4)])};
 }
 
