@@ -29,6 +29,7 @@ h1{font:700 clamp(32px,5vw,48px)/1.02 "Barlow Condensed",sans-serif;letter-spaci
 .who{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;font-size:15px}
 .wbtn{font:600 14px/1 Barlow,sans-serif;color:#fff;background:transparent;border:1.5px solid rgba(255,255,255,.7);border-radius:8px;padding:9px 12px;cursor:pointer}
 .wbtn:hover{background:rgba(255,255,255,.14)}
+.hright{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px}
 .tmr{display:inline-flex;align-items:center;gap:7px;font-variant-numeric:tabular-nums}
 .dot{width:10px;height:10px;border-radius:50%;background:rgba(255,255,255,.4);flex:none}
 .dot.on{background:var(--yel);box-shadow:0 0 0 3px rgba(255,210,31,.3)}
@@ -110,21 +111,23 @@ input:focus,textarea:focus,select:focus{outline:2px solid var(--red);outline-off
 .flip{font:700 clamp(26px,4vw,36px)/1.2 "Barlow Condensed",sans-serif;color:var(--red);margin:10px 0 4px}
 .kind{font-size:14px;color:var(--mute);font-weight:600}
 .hist td{font-variant-numeric:tabular-nums}
+.cks{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:6px 14px}.ck{display:flex;gap:8px;align-items:flex-start;padding:5px 0;cursor:pointer}.ck input{width:18px;height:18px;margin-top:2px;accent-color:var(--red);flex:none}
 .move{margin-top:22px}.move summary{cursor:pointer;font:700 20px/1.2 "Barlow Condensed",sans-serif}.move[open] summary{margin-bottom:14px}.move input[type=file]{max-width:100%}
 .res{font:700 clamp(64px,12vw,110px)/.9 "Barlow Condensed",sans-serif}
 footer{border-top:1px solid var(--line);padding-block:18px 28px;font-size:14px;color:var(--mute)}
 @media(max-width:860px){.grid2{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:600px){nav a{padding:10px 9px;font-size:16px}td,th{padding:6px 5px;font-size:14px}}
 </style>
+<script>try{const t=localStorage.getItem("met-theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch(e){}</script>
 </head>
 <body>
 <header class="wrap"><div class="inner">
   <div class="top">
     <div>
       <h1>Medical English Trainer</h1>
-      <p class="sub">Schwerpunkt Lesson VI (dieses Jahr) · Lesson I–V zum Wiederholen und Nachschlagen</p>
+      <p class="sub">Schwerpunkt <span id=nowl>Lesson VI</span> (dieses Jahr) · Lesson I–V zum Wiederholen und Nachschlagen</p>
     </div>
-    <div class=who id=who></div>
+    <div class=hright><div class=who id=who></div><button class=wbtn id=themebtn data-act=theme>☾ Nacht</button></div>
   </div>
   <nav id="nav">
     <a href="#start">Start</a><a href="#lernen">Lernen</a><a href="#wiederholen">Wiederholen</a><a href="#test">Test</a><a href="#klasse">Klasse</a>
@@ -202,6 +205,44 @@ gaps:[["Possible problem: a ___ can make it hard to get a good seal.","beard","B
 mc:[["Welches Wort passt NICHT zu „airway adjuncts“?",["tourniquet","Guedel tube","Wendl tube","laryngeal mask airway"],"tourniquet = Stauschlauch (Gefäßzugang)."],["Was ist ein mögliches Problem bei der Maskenbeatmung?",["full stomach","chest rise","good seal","relaxed posture"],""],["Welcher Tipp stammt aus dem Video-Arbeitsblatt?",["lean back to assume a relaxed posture","push as hard as you can","remove the neck collar always","ventilate as fast as possible"],""],["„Esmarch-Handgriff“ auf Englisch:",["head tilt, chin lift, jaw thrust","bag-valve mask","chest rise","jaw lock"],""],["OPA steht für …",["oropharyngeal airway (Guedel)","oxygen pressure alarm","oral pain assessment","open patient airway"],"NPA = nasopharyngeal airway (Wendl)."]],
 trans:[["Ich schlucke lieber meinen Stolz herunter, als einem Patienten zu schaden.","I would rather swallow my pride than hurt a patient."],["Der Brustkorb hebt sich nicht. Ich lege einen Guedel-Tubus ein.","There's no chest rise. I'm going to put in an oral airway / a Guedel tube."],["Wir müssen erst die Flüssigkeit aus den Atemwegen absaugen.","We need to suction the fluids from the airway first."]]},
 
+/* ---------- Lesson VII ---------- */
+{id:"stroke",year:"now",lesson:"VII",title:"Schlaganfall erkennen – BE FAST",short:"Stroke / BE FAST",
+notes:[["BE FAST",["<b>BE FAST</b> is the acronym for <b>b</b>alance, <b>e</b>yes, <b>f</b>ace, <b>a</b>rm, <b>s</b>peech and <b>t</b>ime.","<b>B</b>alance – Does the patient have trouble walking in a straight line? Sudden loss of balance?","<b>E</b>yes – Does the patient have trouble seeing clearly in one or both eyes?","<b>F</b>ace – Are there any signs of facial numbness? Does the face look uneven?","<b>A</b>rm – Does the patient have equal power in their arms? Is one arm weak or numb?","<b>S</b>peech – Does the patient have trouble speaking? Is the speech slurred? Does the person seem confused?","<b>T</b>ime – When did the symptoms start? Establish <b>time zero</b>.","<b>Time is brain!</b> Call EMS asap!"]],
+["BE FAST – Questions you could ask",["<span class=en>B – Can you keep your balance when you walk / stand up? Have you had trouble walking recently?</span>","<span class=en>E – Can you see clearly with both eyes, or is your vision blurred?</span>","<span class=en>F – Could you try and give me a smile today?</span>","<span class=en>A – Could you close your eyes and raise your arms in front of you, please.</span>","<span class=en>S – Can you say “I will be alright” for me, please.</span>","<span class=en>T – When did these symptoms set in? When did you start feeling bad?</span>","<span class=en>You are in good hands. The emergency doctor is on the way.</span>"]],
+["Worksheet stroke – Patient-paramedic conversation (Video)",["Wie fragt der Paramedic nach dem Grund des Hilferufs?","Welche Technik benutzt er, um zu zeigen, dass er verstanden hat?","Er arbeitet den FAST-Algorithmus ab: Wie schafft er in der ersten Aufforderung ein persönliches Verhältnis (Gestik + Mimik, Formulierung)?","Wie bekommt er trotz der sprachlichen Einschränkungen eine Antwort? (zwei Schwierigkeitsstufen)","Welches Argument nennt er, um 911 zu rufen und die Patientin ins Krankenhaus zu bringen?","Beruhigung, falls doch nichts Ernstes ist: „If it's nothing, …“","Die Antworten findest du im Video (Link auf dem Arbeitsblatt)."]]],
+vocab:["stroke|Schlaganfall","balance|Gleichgewicht","to keep one's balance|das Gleichgewicht halten","loss of balance|Gleichgewichtsverlust","blurred vision|verschwommenes Sehen","to lose vision|das Sehvermögen verlieren","facial numbness|Taubheitsgefühl im Gesicht","uneven|ungleichmäßig, schief","numb|taub, gefühllos","weak|schwach","equal power|gleiche Kraft","slurred speech|verwaschene Sprache","to have trouble speaking|Schwierigkeiten beim Sprechen haben","confused|verwirrt","time zero|Zeitpunkt des Symptombeginns","to set in|einsetzen, beginnen","to raise one's arms|die Arme heben","acronym|Abkürzung (Akronym)","asap (as soon as possible)|so schnell wie möglich","You are in good hands.|Sie sind in guten Händen."],
+gaps:[["BE FAST is the ___ for balance, eyes, face, arm, speech and time.","acronym","Abkürzung"],["Time is ___! Call EMS asap!","brain","Gehirn"],["Does the patient have trouble walking in a straight ___?","line","Linie"],["Are there any signs of facial ___?","numbness","Taubheitsgefühl"],["Can you see clearly with both eyes, or is your vision ___?","blurred","verschwommen"],["Could you close your eyes and ___ your arms in front of you, please.","raise/lift","heben"],["When did these symptoms set ___?","in","einsetzen"],["When did the symptoms start? Establish time ___.","zero","Symptombeginn"],["Is the person's speech ___?","slurred","verwaschen"]],
+mc:[["Wofür steht das E in BE FAST?",["Eyes","Emergency","Ears","Energy"],"Balance – Eyes – Face – Arm – Speech – Time"],["Wie prüfst du „Face“ freundlich?",["Could you try and give me a smile today?","Open your eyes!","Show me your tongue now!","Can you see clearly?"],"Beim Lächeln sieht man, ob das Gesicht schief ist."],["Welche Aufforderung prüft „Arm“?",["Could you close your eyes and raise your arms in front of you, please.","Can you keep your balance when you stand up?","Could you try and give me a smile today?","Can you say “I will be alright” for me, please."],""],["„Slurred speech“ heißt …",["verwaschene Sprache","schnelles Sprechen","leise Stimme","Stottern"],""],["Was bedeutet „Establish time zero“?",["Find out when the symptoms started.","Start the stopwatch for CPR.","Note the time of arrival at hospital.","Ask when the patient last ate."],"Time is brain!"],["„Numb“ bedeutet …",["taub, gefühllos","dumm","schwach","nass"],"numbness = Taubheitsgefühl"]],
+trans:[["Können Sie mit beiden Augen klar sehen, oder ist Ihre Sicht verschwommen?","Can you see clearly with both eyes, or is your vision blurred?"],["Wann haben diese Beschwerden angefangen?","When did these symptoms set in?"],["Könnten Sie mir bitte einmal zulächeln?","Could you try and give me a smile today?"],["Sie sind in guten Händen. Der Notarzt ist unterwegs.","You are in good hands. The emergency doctor is on the way."],["Hatten Sie in letzter Zeit Probleme beim Gehen?","Have you had trouble walking recently?"]]},
+
+{id:"iv",year:"now",lesson:"VII",title:"IV-Zugang, Infusion & Angst vor Nadeln",short:"IV procedures",
+notes:[["IV procedures",["jdm eine Spritze geben – <span class=en>to give s.o. an injection</span> (using a <b>syringe</b>, with a <b>needle</b>)","Blut abnehmen – <span class=en>to draw blood · to draw some labs · to take a blood sample</span>","„You will feel a little <b>prick</b>.“ · „It might be a bit uncomfortable, but it should not hurt.“","einen Zugang legen (using a <b>cannula</b>, catheter-over-needle design) – <span class=en>to gain IV access · to place an IV cannula · to insert an IV catheter</span>","„I need to put an IV catheter in your arm. It's a small plastic tube that will allow us to give you fluids and medications (as needed – nach Bedarf).“","eine Infusion legen – <span class=en>to set up an IV line / an IV drip / infusion</span> (to administer medication · to replenish your electrolytes)","eine Infusion geben – <span class=en>to start an IV infusion / an IV drip · to put someone on a drip · to run some fluids</span>","„I need to run some fluids, so I'm going to set up an IV line.“ · „I'm going to give you some saline to bring your blood pressure up.“"]],
+["Items you need to gain IV access",["PPE · <b>dis</b>infectant (Desinfektionsmittel) → to <b>dis</b>infect – <b>des</b>infizieren","swabs (Tupfer) · tourniquet (Stauschlauch) · IV cannula","saline (to check <b>patency</b>, preferably in a prefilled syringe)","cannula dressing or tape · clinical waste („sharps“) bin","„I will tie this tourniquet around your arm to prevent the blood from flowing back. This makes the veins easier to find.“ (to impede venous return)"]],
+["Sentences regarding IV procedures",["I need to place a cannula in your arm. Is that OK with you?","I'm going to insert a small catheter into your arm for easier pain management.","I'm going to establish venous access for faster medication and fluid management.","This way, we don't have to prick you every time you need an injection.","I'm going to disinfect the <b>puncture site</b> (Einstichstelle) first. You needn't be scared. It'll get a bit cold.","We will give you a local anesthetic first to make it as comfortable as possible.","I'm going to put you on a drip to stabilize your blood pressure / condition / glucose levels.","I'm going to start an IV drip … to keep you hydrated · to restore your fluid and electrolyte balance.","You've lost a lot of blood. You need a blood transfusion. This is a very safe procedure.","I can't access the veins, so I'm going to place an <b>IO device</b> into the arm/tibia. This is the fastest way to access the blood stream."]],
+["Needle anxiety",["Patient: I don't like needles! / I'm scared of needles! / I'm afraid of needles!","I can understand that. That's quite normal. A lot of people feel that way, but …","It's just one little prick, and then we can help you right away.","If you need more medication, we won't need to prick you again. It can all go through this one little plastic catheter.","This might hurt a little, but it will be over in a few seconds. Trust me. I'm sure we can do this together. Let me guide you through this.","Would you like to lie down? Try to relax. Breathe slowly and deeply.","I will apply a local anesthetic to make it easier for you / to numb your skin / so you won't feel anything."]]],
+vocab:["injection|Spritze, Injektion","syringe|Spritze (Spritzenkörper)","needle|Nadel","to draw blood|Blut abnehmen","to take a blood sample|eine Blutprobe nehmen","prick|Pieks, Stich","cannula|Kanüle (Venenverweilkanüle)","to gain IV access|einen venösen Zugang legen","to set up an IV line|eine Infusion legen","IV drip|Infusion, Tropf","to put someone on a drip|jemandem eine Infusion anhängen","to run some fluids|Flüssigkeit (Infusion) laufen lassen","saline|Kochsalzlösung","to replenish|auffüllen","disinfectant|Desinfektionsmittel","swab|Tupfer","tourniquet|Stauschlauch","patency|Durchgängigkeit","sharps bin|Abwurfbehälter für Spitzes","puncture site|Einstichstelle","venous access|venöser Zugang","blood transfusion|Bluttransfusion","IO device|intraossärer Zugang","to impede venous return|den venösen Rückfluss behindern","as needed|nach Bedarf","local anesthetic|örtliche Betäubung","to numb|betäuben","PPE (personal protective equipment)|persönliche Schutzausrüstung (PSA)"],
+gaps:[["You will feel a little ___.","prick","Pieks"],["It might be a bit uncomfortable, but it should not ___.","hurt","wehtun"],["I need to gain IV ___ so we can take care of you if you need medication fast.","access","Zugang"],["I'm going to disinfect the puncture ___ first.","site","Einstichstelle"],["I will tie this ___ around your arm to prevent the blood from flowing back.","tourniquet","Stauschlauch"],["I need to run some ___, so I'm going to set up an IV line.","fluids","Flüssigkeit"],["I'm going to give you some ___ to bring your blood pressure up.","saline","Kochsalzlösung"],["You ___ be scared. It'll get a bit cold.","needn't/need not","brauchen nicht"],["I can't access the veins, so I'm going to place an ___ device into the tibia.","IO","intraossär"],["This way, we don't have to ___ you every time you need an injection.","prick","stechen"]],
+mc:[["„Blut abnehmen“ heißt …",["to draw blood","to give blood","to take blood pressure","to run some fluids"],"to draw blood · to draw some labs · to take a blood sample"],["Wofür nimmt man saline in der Fertigspritze beim Zugang?",["to check patency","to disinfect the skin","to numb the skin","to stop the bleeding"],"patency = Durchgängigkeit"],["Warum legt man den tourniquet an?",["to impede venous return – the veins are easier to find","to stop arterial bleeding","to measure the blood pressure","to keep the arm warm"],""],["„eine Infusion geben“ – welche Formulierung passt?",["to put someone on a drip","to draw some labs","to take a blood sample","to give s.o. an injection"],"auch: to start an IV infusion · to run some fluids"],["Der Patient sagt „I'm scared of needles!“ – passende Antwort?",["I can understand that. It's just one little prick, and then we can help you right away.","Don't be silly.","You must not be scared!","Then we can't help you."],""],["„Einstichstelle“ heißt …",["puncture site","injection room","needle point","access way"],""],["Wohin kommt die gebrauchte Nadel?",["into the clinical waste („sharps“) bin","onto the swab","under the cannula dressing","into the saline"],""]],
+trans:[["Ich muss Ihnen einen Zugang in den Arm legen. Ist das in Ordnung für Sie?","I need to place a cannula in your arm. Is that OK with you?"],["Sie werden einen kleinen Pieks spüren.","You will feel a little prick."],["Ich desinfiziere zuerst die Einstichstelle. Es wird etwas kalt.","I'm going to disinfect the puncture site first. It'll get a bit cold."],["Ich hänge Ihnen eine Infusion an, um Ihren Blutdruck zu stabilisieren.","I'm going to put you on a drip to stabilize your blood pressure."],["Das ist ganz normal. Vielen Menschen geht es so.","That's quite normal. A lot of people feel that way."],["Atmen Sie langsam und tief.","Breathe slowly and deeply."]]},
+
+{id:"modals",year:"now",lesson:"VII",title:"Anweisungen & Erklärungen – Modalverben",short:"Modalverben",
+notes:[["Instructions and explanations",["I <b>would like to</b> take you to the hospital! – höflicher Wunsch","I <b>will</b> take you to the hospital now. · I'm <b>going to</b> set up an IV line now. – Ankündigung","Patient: I want to stay at home! I don't want to go to hospital!"]],
+["Modalverben richtig einsetzen",["<b>Can I / Could I / May I</b> pull up your shirt? – höfliche Bitte um Erlaubnis","<b>Can you</b> follow my finger with your eyes? – Fähigkeit abfragen","<b>Can you please / Could you please / Would you please</b> open your mouth! – höfliche Aufforderung","You <b>should</b> drink less alcohol. – Yes, you're right. I really <b>must</b> stop drinking.","Do you <b>need</b> more medication?","You <b>have to</b> sign this form. – ist vorgeschrieben","You <b>need not / needn't</b> be afraid! – Sie brauchen/müssen nicht …","You <b>should / need to</b> reduce your stress level. – Sie sollten/müssen (guter Rat)","I know I really <b>must</b> stop smoking! – ich muss/müsste eigentlich …","You <b>must not</b> move during the X-ray procedure! / Please do not move …","You <b>must not</b> touch the open wound. – Sie <b>dürfen nicht</b>. Achtung: must not ≠ müssen nicht!"]],
+["might – eine Möglichkeit",["I <b>might</b> break a rib or cause internal bleeding, but I need to get his heart going again.","The injection site <b>might</b> hurt a bit afterwards or get inflamed.","There <b>might</b> be some swelling or inflammation at the injection site.","„might“ beschreibt eine Möglichkeit: Es könnte sein, dass … (i.S.v. „could“)"]]],
+vocab:["to pull up|hochziehen","to follow|folgen","form|Formular","to sign|unterschreiben","to reduce|reduzieren, senken","stress level|Stresspegel","X-ray procedure|Röntgenuntersuchung","open wound|offene Wunde","to break a rib|eine Rippe brechen","internal bleeding|innere Blutung","to get his heart going again|sein Herz wieder zum Schlagen bringen","injection site|Einstichstelle","inflamed|entzündet","swelling|Schwellung","inflammation|Entzündung","must not|nicht dürfen","need not (needn't)|nicht müssen, nicht brauchen","have to|müssen (Vorschrift)","should|sollen (Rat)","might|könnte (Möglichkeit)"],
+gaps:[["You ___ touch the open wound. (Sie dürfen nicht)","must not/mustn't","Verbot"],["You ___ be afraid! (Sie brauchen nicht)","needn't/need not","nicht nötig"],["You ___ sign this form. (ist vorgeschrieben)","have to","Vorschrift"],["___ I pull up your shirt? (höfliche Bitte um Erlaubnis)","May/Could/Can","Erlaubnis"],["___ you follow my finger with your eyes? (Fähigkeit)","Can","Fähigkeit"],["You ___ drink less alcohol. (guter Rat)","should","Rat"],["The injection site ___ hurt a bit afterwards. (Möglichkeit)","might/could","Möglichkeit"],["There might be some swelling or ___ at the injection site.","inflammation","Entzündung"],["Please do not ___ during the X-ray procedure!","move","bewegen"]],
+mc:[["„You must not move!“ bedeutet …",["Sie dürfen sich nicht bewegen!","Sie müssen sich nicht bewegen.","Sie sollten sich bewegen.","Sie können sich bewegen."],"must not = nicht dürfen · need not = nicht müssen"],["„Sie müssen keine Angst haben.“ heißt …",["You needn't be afraid.","You mustn't be afraid.","You must be afraid.","You haven't to be afraid."],""],["Welche Formulierung ist eine höfliche Bitte um Erlaubnis?",["May I pull up your shirt?","You have to pull up your shirt.","You must pull up your shirt.","Pull up your shirt!"],""],["„You have to sign this form.“ drückt aus …",["dass es vorgeschrieben ist","einen guten Rat","eine Möglichkeit","eine Erlaubnis"],""],["Was beschreibt „might“ in „The injection site might hurt a bit afterwards“?",["eine Möglichkeit (es könnte sein)","ein Verbot","eine Pflicht","eine Fähigkeit"],"might i.S.v. could"],["Guter Rat an einen gestressten Patienten:",["You should reduce your stress level.","You must not reduce your stress level.","You needn't reduce your stress level.","You might reduce your stress level."],""]],
+trans:[["Sie dürfen die offene Wunde nicht berühren.","You must not touch the open wound."],["Sie brauchen keine Angst zu haben!","You needn't be afraid!"],["Könnten Sie bitte den Mund öffnen?","Could you please open your mouth?"],["Sie müssen dieses Formular unterschreiben.","You have to sign this form."],["Die Einstichstelle könnte danach etwas wehtun.","The injection site might hurt a bit afterwards."],["Ich würde Sie gerne ins Krankenhaus bringen.","I would like to take you to the hospital."]]},
+
+{id:"pp",year:"now",lesson:"VII",title:"Present Perfect in der Anamnese",short:"Present Perfect",
+notes:[["A) Haben/Hatten Sie jemals, schon einmal, in letzter Zeit, gerade eben …",["Have you <b>ever had</b> heart problems? … a panic attack?","Have you <b>ever been</b> disoriented as you are now?","Have you <b>been</b> to see a cardiologist?","Have you <b>eaten</b> anything you don't usually eat?","Have you <b>ever taken</b> any bloodthinners?","Have you <b>ever felt</b> a similar pain?","Have you <b>ever thought</b> about drafting a living will? (Patientenverfügung)","<b>Has</b> your dad <b>worked</b> a lot recently? · <b>Has</b> your husband ever <b>complained</b> about chest pain?","<b>Has</b> your doctor <b>recorded</b> an ECG recently? · <b>Has</b> your daughter ever <b>talked</b> about a boyfriend?","<b>Has</b> your mother <b>been</b> short of breath recently, in the last few weeks?","<b>Has</b> this <b>happened</b> more often lately?","<b>Have</b> you <b>felt</b> / <b>Have</b> you <b>been feeling</b> weak or tired lately?"]],
+["B) Wie lange (How long) / Seit wann (Since when)",["How long / Since when <b>have</b> you <b>felt</b> this pain?","How long <b>have</b> you <b>worked</b> (<b>been working</b>) for the rescue services?","How long <b>have</b> you <b>taken</b> (<b>been taking</b>) bloodthinners?","How long <b>have</b> you <b>been waiting</b> for a donor heart?","How long <b>have</b> you <b>been smoking</b>?","How long <b>have</b> you <b>known</b> that you have cancer?","Im Deutschen Gegenwart („Seit wann rauchen Sie?“) – im Englischen Present Perfect!"]],
+["seit – for und since",["<b>for</b> – Zeitspanne (seit zwei Stunden, seit drei Jahren …): I've had this pain <b>for</b> 2 hours.","<b>since</b> – Zeitpunkt (seit 2020, seit August, seit 10 Uhr, seit gestern …): I've had this pain <b>since</b> yesterday / since 10 am.","I've <b>always</b> had heart problems. – Ich hatte schon immer (und habe immer noch) …","I've <b>never</b> felt this way before. – Ich habe mich noch nie so gefühlt.","I've <b>just</b> taken my tablets. – Ich habe meine Tabletten gerade eben genommen.","He has taken his tablets. – schon genommen · He has not taken his tablets <b>yet</b>. – noch nicht genommen","Aber: He <b>took</b> his tablets <b>yesterday</b>. – abgeschlossener Zeitpunkt → simple past"]]],
+vocab:["ever|jemals","recently|in letzter Zeit","lately|in letzter Zeit","just|gerade eben","yet|schon / noch (nicht)","for|seit (Zeitspanne)","since|seit (Zeitpunkt)","bloodthinners|Blutverdünner","cardiologist|Kardiologe, Kardiologin","living will|Patientenverfügung","to draft|aufsetzen, verfassen","to complain about|klagen über","chest pain|Brustschmerzen","to record an ECG|ein EKG ableiten","short of breath|kurzatmig","donor heart|Spenderherz","panic attack|Panikattacke","disoriented|desorientiert","a similar pain|ein ähnlicher Schmerz","rescue services|Rettungsdienst"],
+gaps:[["Have you ever ___ heart problems?","had","hatten"],["I've had this pain ___ 2 hours.","for","Zeitspanne"],["I've had this pain ___ yesterday.","since","Zeitpunkt"],["How long have you been ___ for a donor heart?","waiting","warten"],["Has your husband ever ___ about chest pain?","complained","geklagt"],["Has your mother ___ short of breath recently?","been","war"],["He has not taken his tablets ___.","yet","noch nicht"],["I've ___ felt this way before.","never","noch nie"],["Has your doctor ___ an ECG recently?","recorded","abgeleitet"],["Have you ever ___ any bloodthinners?","taken","genommen"]],
+mc:[["„Seit wann rauchen Sie?“ heißt richtig …",["How long have you been smoking?","Since when do you smoke?","How long do you smoke?","How long are you smoking?"],"Seit-Fragen: Present Perfect (Progressive), nicht Present Simple."],["„seit drei Jahren“ – for oder since?",["for three years","since three years","since three years ago","for since three years"],"for = Zeitspanne"],["„seit 10 Uhr“ – for oder since?",["since 10 am","for 10 am","since 10 hours","for 10 o'clock"],"since = Zeitpunkt"],["Welcher Satz verlangt simple past statt present perfect?",["He took his tablets yesterday.","He has just taken his tablets.","He has not taken his tablets yet.","I've never felt this way before."],"yesterday = abgeschlossener Zeitpunkt → simple past"],["„Hatten Sie jemals Probleme mit dem Herzen?“",["Have you ever had heart problems?","Did you ever had heart problems?","Had you ever heart problems?","Have you ever have heart problems?"],""],["„Patientenverfügung“ heißt …",["living will","patient form","last will","advance letter"],"to draft a living will = eine Patientenverfügung aufsetzen"]],
+trans:[["Waren Sie schon beim Kardiologen?","Have you been to see a cardiologist?"],["Haben Sie jemals solche Schmerzen verspürt?","Have you ever felt a similar pain?"],["Wie lange nehmen Sie schon Blutverdünner?","How long have you been taking bloodthinners?"],["Passiert das in letzter Zeit häufiger?","Has this happened more often lately?"],["Ich habe diese Schmerzen seit zwei Stunden.","I've had this pain for two hours."],["Er hat seine Tabletten noch nicht genommen.","He has not taken his tablets yet."]]},
+
 /* ---------- letztes Jahr ---------- */
 {id:"vitals",year:"old",lesson:"II",title:"Baseline vital signs",short:"Vitalzeichen",
 notes:[["Abkürzungen",["RR – respiratory rate – Atemfrequenz (AF) · HR – heart rate – Herzfrequenz (HF)","BP – blood pressure – Blutdruck (RR) · CRT – recap time, capillary refill time","SpO2 – oxygen saturation levels, „sats“ · BGL – blood glucose/sugar level (BZ) · temp – body temperature"]],
@@ -273,6 +314,10 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"
 const shuf=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 const norm=s=>String(s).toLowerCase().replace(/[’‘`´]/g,"'").replace(/[.,!?;:"()„“…]/g,"").replace(/\s+/g," ").trim();
 const T=id=>TOPICS.find(t=>t.id===id);
+const ROMAN={I:1,II:2,III:3,IV:4,V:5,VI:6,VII:7,VIII:8,IX:9,X:10,XI:11,XII:12};
+const nowLs=[...new Set(TOPICS.filter(t=>t.year==="now").map(t=>t.lesson))].sort((a,b)=>(ROMAN[a]||0)-(ROMAN[b]||0));
+const NOWL="Lesson "+(nowLs.length>1?nowLs[0]+"–"+nowLs[nowLs.length-1]:nowLs[0]);
+{const e=document.getElementById("nowl");if(e)e.textContent=NOWL}
 const DAY=864e5, IV=[0,1,2,4,8,16,32];
 const stripTags=s=>s.replace(/<[^>]+>/g,"");
 
@@ -383,7 +428,7 @@ async function pushDb(){
   catch(e){if(e&&e.code==="invalid_argument"&&dbWritable!==true)dbWritable=false}
   writing=false;foot();if(dirty){dirty=false;pushDb()}}
 function save(){if(!me)return;P.updated=Date.now();ls.set("met-p-"+me.key,P);clearTimeout(saveTimer);saveTimer=setTimeout(pushDb,1500)}
-function foot(){const src=" Inhalte: deine Handouts und Arbeitsblätter aus E (Lesson VI) und E 2 (Lesson I–V).";
+function foot(){const src=` Inhalte: deine Handouts und Arbeitsblätter aus E3. LJ (${NOWL}) und E 2 (Lesson I–V).`;
   $("#foot").textContent=(!me?"":!db?`Fortschritt von ${me.name} wird in diesem Browser gespeichert (Online-Speicher ist noch nicht eingerichtet).`:dbOK&&dbWritable!==false?`Fortschritt von ${me.name} wird online gespeichert und ist auf jedem Gerät abrufbar.`:`Online-Speicher gerade nicht erreichbar. Fortschritt von ${me.name} wird in diesem Browser gespeichert und beim nächsten Öffnen hochgeladen.`)+src}
 function renderWho(){$("#who").innerHTML=me?`<span class=tmr title="Gezählt wird nur aktive Lernzeit"><i class=dot id=tdot></i><span id=tmr></span></span><span>Angemeldet als <b>${esc(me.name)}</b></span><button class=wbtn data-act=logout>Konto wechseln</button>`:"";if(me)drawTimer()}
 function vLogin(){
@@ -443,7 +488,7 @@ function drawKlasse(){const box=$("#klist");if(!box)return;
   const list=allProfiles();
   const note=!db?"Der Online-Speicher ist noch nicht eingerichtet. Du siehst nur die Konten dieses Browsers.":!classDocs?"Die gemeinsame Liste ist gerade nicht erreichbar. Du siehst nur die Konten dieses Browsers.":"Alle Konten sind online gespeichert und für jeden sichtbar, der die Seite öffnet.";
   box.innerHTML=`<p class=muted style="margin-top:-6px">${esc(note)}</p>${msgBox()}${confirmBox()}
-  ${list.length?`<div class=scroll><table class="stack klasse"><thead><tr><th>Name</th><th>Heute</th><th>7 Tage</th><th>Gesamt</th><th>Lesson VI sicher</th><th>Letzter Test</th><th></th></tr></thead><tbody>${list.map(p=>{const s=pstats(p.data);return `<tr><td data-l="Name"><b>${esc(p.name)}</b>${me&&me.key===p.key?` <span class=tag>du</span>`:""}${!p.online?` <span class="muted small">nur dieser Browser</span>`:""}</td><td data-l="Heute">${fmtDur(s.today)}</td><td data-l="7 Tage">${fmtDur(s.week)}</td><td data-l="Gesamt">${fmtDur(s.total)}</td><td data-l="Lesson VI sicher"><span class=mbar><i style="width:${Math.max(s.m,2)}%"></i></span> ${s.m} %</td><td data-l="Letzter Test">${s.last===null?"–":s.last+" %"}</td><td data-l=""><button class=xbtn data-act=delprofile data-key="${esc(p.key)}" data-name="${esc(p.name)}">Löschen</button></td></tr>`}).join("")}</tbody></table></div>`:`<p class=muted>Noch keine Konten.</p>`}`}
+  ${list.length?`<div class=scroll><table class="stack klasse"><thead><tr><th>Name</th><th>Heute</th><th>7 Tage</th><th>Gesamt</th><th>${NOWL} sicher</th><th>Letzter Test</th><th></th></tr></thead><tbody>${list.map(p=>{const s=pstats(p.data);return `<tr><td data-l="Name"><b>${esc(p.name)}</b>${me&&me.key===p.key?` <span class=tag>du</span>`:""}${!p.online?` <span class="muted small">nur dieser Browser</span>`:""}</td><td data-l="Heute">${fmtDur(s.today)}</td><td data-l="7 Tage">${fmtDur(s.week)}</td><td data-l="Gesamt">${fmtDur(s.total)}</td><td data-l="${NOWL} sicher"><span class=mbar><i style="width:${Math.max(s.m,2)}%"></i></span> ${s.m} %</td><td data-l="Letzter Test">${s.last===null?"–":s.last+" %"}</td><td data-l=""><button class=xbtn data-act=delprofile data-key="${esc(p.key)}" data-name="${esc(p.name)}">Löschen</button></td></tr>`}).join("")}</tbody></table></div>`:`<p class=muted>Noch keine Konten.</p>`}`}
 function vKlasse(){view(`<h2>Klasse</h2><div id=klist></div>${moveBox()}`);drawKlasse()}
 /* ---------- Umzug & Sicherung ---------- */
 function moveBox(){return `<details class="panel move"><summary>Umzug &amp; Sicherung</summary>
@@ -519,10 +564,19 @@ function startSession(title,items,mode){
   if(!items.length){S=null;view(`<div class=panel><h2>Nichts zu tun</h2><p>Hier gibt es gerade keine Aufgaben. Lern zuerst ein Thema oder starte einen Test.</p><button class=btn data-go="#lernen">Zu den Themen</button></div>`);return}
   S={title,mode,queue:items.map(i=>prep(i,mode)),i:0,done:false,res:[],again:new Set()};
   location.hash="#session";renderQ()}
+/* Endlos: läuft, bis man auf „Beenden“ tippt. Falsche, fällige und neue Aufgaben kommen bevorzugt, kürzlich gestellte nicht direkt wieder. */
+function endlessBatch(){const recent=new Set(S.queue.slice(-8).map(q=>q.id)),now=Date.now();
+  let src=S.pool.filter(i=>!recent.has(i.id));if(!src.length)src=S.pool;
+  const score=i=>{const r=rec(i.id);if(!r)return 2+Math.random();if(r.last===0)return 3+Math.random();if(r.due<=now)return 2.5+Math.random();return Math.random()*1.5+(4-Math.min(r.b,4))*.3};
+  return src.map(i=>[score(i),i]).sort((a,b)=>b[0]-a[0]).slice(0,Math.min(8,Math.max(1,Math.ceil(src.length/2)))).map(x=>prep(x[1],"practice"))}
+function startEndless(title,pool){
+  if(!pool.length){startSession(title,[],"practice");return}
+  S={title,mode:"practice",endless:true,pool,queue:[],i:0,done:false,res:[],again:new Set()};S.queue=endlessBatch();
+  location.hash="#session";renderQ()}
 function cur(){return S.queue[S.i]}
 function renderQ(){
   const it=cur(),t=T(it.t),n=S.queue.length;
-  const head=`<div class=qhead><div><h3 style="margin:0">${esc(S.title)}</h3><span class="muted small">${esc(t.short)} · ${t.year==="now"?"dieses Jahr":"letztes Jahr"}</span></div><div class=row><span class=muted>${S.i+1} / ${n}</span><button class="btn alt" data-act=quit>Beenden</button></div></div><div class=prog><i style="width:${100*S.i/n}%"></i></div>`;
+  const head=`<div class=qhead><div><h3 style="margin:0">${esc(S.title)}</h3><span class="muted small">${esc(t.short)} · ${t.year==="now"?"dieses Jahr":"letztes Jahr"}</span></div><div class=row>${S.endless?`<span class=muted>∞ · ${S.res.length} beantwortet</span><button class="btn y" data-act=quit>Beenden</button>`:`<span class=muted>${S.i+1} / ${n}</span><button class="btn alt" data-act=quit>Beenden</button>`}</div></div>${S.endless?"":`<div class=prog><i style="width:${100*S.i/n}%"></i></div>`}`;
   let body="";
   if(it.k==="card"){const front=it.dir==="en"?it.en:it.de,back=it.dir==="en"?it.de:it.en;
     body=`<div class=kind>Karteikarte · ${it.dir==="en"?"Was heißt das auf Deutsch?":"Wie heißt das auf Englisch?"}</div><div class=qtext>${esc(front)}</div><div id=back hidden><div class=flip>${esc(back)}</div><p class=muted>Warst du richtig?</p><div class=row><button class=btn data-act=card data-ok=1>Gewusst</button><button class="btn alt" data-act=card data-ok=0>Nicht gewusst</button></div></div><div class=row id=showrow><button class="btn y" data-act=flip>Umdrehen</button></div>`}
@@ -546,7 +600,7 @@ function answer(ok,given){
   const it=cur();S.res.push({it,ok,given});grade(it.id,ok);
   if(!ok&&S.mode!=="test"&&!S.again.has(it.id)){S.again.add(it.id);S.queue.push(prep(ITEMS.find(x=>x.id===it.id),S.mode))}
 }
-function next(){S.i++;if(S.i>=S.queue.length)finish();else renderQ()}
+function next(){S.i++;if(S.endless&&S.i>=S.queue.length-1)S.queue.push(...endlessBatch());if(S.i>=S.queue.length)finish();else renderQ()}
 function finish(){
   const res=S.res.filter(r=>autoGradable(r.it)),ok=res.filter(r=>r.ok).length,tot=res.length;
   const pct=tot?Math.round(100*ok/tot):0;
@@ -559,7 +613,7 @@ function finish(){
     <h3 style="margin-top:26px">Deine Fehler</h3>${res.filter(r=>!r.ok).map(r=>`<div class="fb bad"><div>${esc(r.it.q||r.it.en||"")}</div><div class=small>Deine Antwort: ${esc(r.given||"–")} · Richtig: <b>${esc(r.it.k==="gap"?r.it.a.split("/")[0]:r.it.right)}</b></div></div>`).join("")||"<p>Keine Fehler. Stark!</p>"}</div>`);
     S.lastTest=S.scope;
   }else{
-    view(`<div class=q><div class=panel><h2>Geschafft!</h2><p><b>${ok} von ${tot}</b> automatisch geprüften Aufgaben richtig${tot?` (${pct} %)`:""}. Was du nicht wusstest, kommt beim Wiederholen bald wieder dran.</p><div class=row><button class=btn data-go="#start">Zur Übersicht</button><button class="btn alt" data-go="#test">Test machen</button></div></div></div>`)}
+    view(`<div class=q><div class=panel><h2>${S.endless?"Runde beendet":"Geschafft!"}</h2><p>${S.endless?`${S.res.length} Aufgaben beantwortet. `:""}<b>${ok} von ${tot}</b> automatisch geprüften Aufgaben richtig${tot?` (${pct} %)`:""}. Was du nicht wusstest, kommt beim Wiederholen bald wieder dran.</p><div class=row><button class=btn data-go="#start">Zur Übersicht</button><button class="btn alt" data-go="#test">Test machen</button></div></div></div>`)}
   S.done=true;
 }
 
@@ -575,7 +629,7 @@ function vStart(){
     <div class=panel>
       <h3>Heute fällig</h3>
       <div class=big>${due.length}</div>
-      <p class=muted>${due.length?`Karten zum Wiederholen, davon ${dn} aus diesem Jahr.`:seen?"Alles wiederholt. Lern neue Karten oder mach einen Test.":"Du startest frisch. Fang mit einem Thema von Lesson VI an."}</p>
+      <p class=muted>${due.length?`Karten zum Wiederholen, davon ${dn} aus diesem Jahr.`:seen?"Alles wiederholt. Lern neue Karten oder mach einen Test.":"Du startest frisch. Fang mit einem Thema von "+NOWL+" an."}</p>
       <div class=row>${due.length?`<button class=btn data-act=review>Wiederholen</button>`:`<button class=btn data-act=newcards>Neue Karten lernen</button>`}<button class="btn y" data-act=quicktest>Test starten</button></div>
     </div>
     ${timePanel()}
@@ -587,7 +641,7 @@ function vStart(){
   <div class=lage>
     <h2>Lagebild</h2>
     <p class="muted small" style="margin-top:-6px">Wie sicher du in jedem Thema bist. Tippe ein Thema an, um es zu lernen.</p>
-    <h3 style="margin-top:14px"><span class=tag>Schwerpunkt</span> Dieses Jahr · Lesson VI</h3>${lageRows(now)}
+    <h3 style="margin-top:14px"><span class=tag>Schwerpunkt</span> Dieses Jahr · ${NOWL}</h3>${lageRows(now)}
     <h3 style="margin-top:22px"><span class="tag g">Stütze</span> Letztes Jahr · Lesson I–V</h3>${lageRows(old)}
   </div></div>`)}
 function timePanel(){
@@ -599,14 +653,23 @@ function timePanel(){
   <p class="muted small" style="margin:10px 0 0">Gezählt wird nur aktives Lernen: Antworten, Tippen, Umdrehen von Karten, Lesen der Themen mit Scrollen. Kommt 2 Minuten lang keine Lernaktion, wird die Zeit seit der letzten Aktion nicht gezählt. Mausbewegungen zählen nicht.</p></div>`}
 function vLernen(){
   const card=t=>`<button class="tc ${t.year==="now"?"now":""}" data-topic="${t.id}"><b>${esc(t.title)}</b><span class="muted small">Lesson ${t.lesson} · ${itemsOf(t.id).length} Aufgaben · ${mastery(t.id)} % sicher</span></button>`;
-  view(`<h2>Themen dieses Jahres <span class=tag>Schwerpunkt</span></h2><div class=cards>${TOPICS.filter(t=>t.year==="now").map(card).join("")}</div>
-  <h2 style="margin-top:34px">Letztes Jahr <span class="tag g">Wiederholen & Nachschlagen</span></h2><p class=muted style="margin-top:-6px">Grundlagen, auf die Lesson VI aufbaut. Nutze sie als Stütze und wiederhole sie nebenbei.</p><div class=cards>${TOPICS.filter(t=>t.year==="old").map(card).join("")}</div>`)}
+  view(`${mixPanel()}<h2 style="margin-top:30px">Themen dieses Jahres <span class=tag>Schwerpunkt</span></h2><div class=cards>${TOPICS.filter(t=>t.year==="now").map(card).join("")}</div>
+  <h2 style="margin-top:34px">Letztes Jahr <span class="tag g">Wiederholen & Nachschlagen</span></h2><p class=muted style="margin-top:-6px">Grundlagen, auf die ${NOWL} aufbaut. Nutze sie als Stütze und wiederhole sie nebenbei.</p><div class=cards>${TOPICS.filter(t=>t.year==="old").map(card).join("")}</div>`)}
+function mixSel(){const v=ls.get("met-mix");return new Set(Array.isArray(v)?v.filter(T):[])}
+function mixPanel(){const sel=mixSel(),grp=y=>TOPICS.filter(t=>t.year===y).map(t=>`<label class=ck><input type=checkbox name=mixt value="${t.id}" ${sel.has(t.id)?"checked":""}><span>${esc(t.short)} <span class="muted small">L ${t.lesson}</span></span></label>`).join("");
+  return `<div class=panel id=mix><h2 style="margin-top:0">Eigene Auswahl</h2><p class=muted style="margin-top:-6px">Hake Themen an und lerne sie gemischt.</p>
+  <h3>Dieses Jahr</h3><div class=cks>${grp("now")}</div><h3 style="margin-top:12px">Letztes Jahr</h3><div class=cks>${grp("old")}</div>
+  <div class=row style="margin-top:12px"><button class="btn alt" data-act=mixall data-y=now>Alle dieses Jahr</button><button class="btn alt" data-act=mixall data-y=old>Alle letztes Jahr</button><button class="btn alt" data-act=mixnone>Keine</button></div>
+  <div class=row style="margin-top:12px;align-items:center"><select id=mixmode style="flex:1 1 200px;max-width:280px"><option value=all>Alle Aufgabentypen</option><option value=cards>Nur Vokabeln</option><option value=trans>Nur Übersetzen</option></select><button class=btn data-act=mixgo>Runde starten (25)</button><button class="btn y" data-act=mixendless>Endlos lernen</button></div><p class="muted small" id=mixmsg style="margin:8px 0 0">${sel.size?sel.size+" Themen ausgewählt.":"Noch keine Themen ausgewählt."} „Endlos lernen“ läuft, bis du auf „Beenden“ tippst.</p></div>`}
+function mixItems(){const sel=[...document.querySelectorAll("input[name=mixt]:checked")].map(x=>x.value),m=$("#mixmode")?.value||"all";
+  let its=ITEMS.filter(i=>sel.includes(i.t));if(m==="cards")its=its.filter(i=>i.k==="vocab");if(m==="trans")its=its.filter(i=>i.k==="trans");
+  return {sel,its,label:sel.length===1?T(sel[0]).short:sel.length+" Themen",m}}
 function vTopic(id){
   const t=T(id);if(!t)return vLernen();
   const v=t.vocab.map(x=>x.split("|"));
   view(`<p><a href="#lernen" style="color:var(--red)">← Alle Themen</a></p>
   <div class=row style="justify-content:space-between;align-items:flex-end"><div><span class="tag ${t.year==="now"?"":"g"}">${t.year==="now"?"Dieses Jahr":"Letztes Jahr"} · Lesson ${t.lesson}</span><h2 style="margin-top:8px">${esc(t.title)}</h2></div>
-  <div class=row><button class=btn data-act=practice data-t="${id}" data-m=all>Alles üben</button><button class="btn alt" data-act=practice data-t="${id}" data-m=cards>Nur Vokabeln</button>${t.trans.length?`<button class="btn alt" data-act=practice data-t="${id}" data-m=trans>Übersetzen</button>`:""}<button class="btn y" data-act=topictest data-t="${id}">Thementest</button></div></div>
+  <div class=row><button class=btn data-act=practice data-t="${id}" data-m=all>Alles üben</button><button class="btn alt" data-act=practice data-t="${id}" data-m=cards>Nur Vokabeln</button>${t.trans.length?`<button class="btn alt" data-act=practice data-t="${id}" data-m=trans>Übersetzen</button>`:""}<button class="btn y" data-act=topictest data-t="${id}">Thementest</button><button class="btn alt" data-act=endless data-t="${id}">Endlos üben</button></div></div>
   <div class=grid2 style="margin-top:18px;grid-template-columns:minmax(0,7fr) minmax(0,5fr)">
    <div class=notes>${t.notes.map(([h,l])=>`<section><h3>${h}</h3><ul>${l.map(x=>`<li>${x}</li>`).join("")}</ul></section>`).join("")}</div>
    <div><h3>Vokabeln (${v.length})</h3><input type=search id=vs placeholder="Vokabel suchen"><div class=scroll style="margin-top:8px"><table id=vt><thead><tr><th>English</th><th>Deutsch</th></tr></thead><tbody>${v.map(([e,d])=>`<tr><td><b>${esc(e)}</b></td><td>${esc(d)}</td></tr>`).join("")}</tbody></table></div></div>
@@ -619,13 +682,14 @@ function vWiederholen(){
   <div class=cards style="margin-top:16px">
    <div class=panel><h3>Fällig</h3><div class=big>${due.length}</div><p class=muted>Dieses Jahr ${due.filter(isNow).length} · letztes Jahr ${due.filter(i=>!isNow(i)).length}</p><button class=btn data-act=review ${due.length?"":"disabled"}>Fällige wiederholen</button></div>
    <div class=panel><h3>Zuletzt falsch</h3><div class=big>${wr.length}</div><p class=muted>Aufgaben, die du beim letzten Mal nicht wusstest.</p><button class=btn data-act=wrong ${wr.length?"":"disabled"}>Fehler üben</button></div>
-   <div class=panel><h3>Neu aus Lesson VI</h3><div class=big>${nowNew.length}</div><p class=muted>Noch nie geübte Aufgaben aus diesem Jahr.</p><button class=btn data-act=newcards ${nowNew.length?"":"disabled"}>12 neue lernen</button></div>
+   <div class=panel><h3>Neu aus ${NOWL}</h3><div class=big>${nowNew.length}</div><p class=muted>Noch nie geübte Aufgaben aus diesem Jahr.</p><button class=btn data-act=newcards ${nowNew.length?"":"disabled"}>12 neue lernen</button></div>
+   <div class=panel><h3>Endlos lernen</h3><p class=muted>Läuft, bis du auf „Beenden“ tippst. Falsche und fällige Aufgaben kommen zuerst.</p><div class=row><button class="btn y" data-act=endlessnow>Dieses Jahr</button><button class="btn alt" data-act=endlessall>Alles</button></div></div>
    <div class=panel><h3>Nebenbei: letztes Jahr</h3><p class=muted>Gemischte Runde mit 12 Aufgaben aus Lesson I–V, als Stütze für die neuen Themen.</p><button class="btn alt" data-act=oldmix>Runde starten</button></div>
   </div>`)}
 function vTest(){
   view(`<h2>Lernerfolgskontrolle</h2><p class=muted style="margin-top:-6px">15 Fragen, automatisch ausgewertet. Erst am Ende siehst du Ergebnis, Richtwert-Note und deine Fehler.</p>
   <div class=cards style="margin-top:16px">
-   <div class="panel"><h3>Dieses Jahr</h3><p class=muted>Nur Lesson VI: BLS, X-ABCDE, GCS, Kommunikation, Atemweg.</p><button class=btn data-act=test data-s=now>Start</button></div>
+   <div class="panel"><h3>Dieses Jahr</h3><p class=muted>Nur ${NOWL}: ${esc(TOPICS.filter(t=>t.year==="now").map(t=>t.short).join(", "))}.</p><button class=btn data-act=test data-s=now>Start</button></div>
    <div class="panel"><h3>Gemischt 70 / 30</h3><p class=muted>11 Fragen aus diesem Jahr, 4 aus dem letzten Jahr.</p><button class="btn y" data-act=test data-s=mix>Start</button></div>
    <div class="panel"><h3>Ein Thema</h3><select id=tsel>${TOPICS.map(t=>`<option value="${t.id}">${esc(t.short)}${t.year==="now"?" (dieses Jahr)":""}</option>`).join("")}</select><button class="btn alt" style="margin-top:10px" data-act=test data-s=topic>Start</button></div>
   </div>
@@ -651,6 +715,12 @@ function route(){
   window.scrollTo(0,0);
 }
 addEventListener("hashchange",route);
+/* Tag/Nacht: ohne eigene Wahl folgt die Seite der Einstellung des Geräts. */
+function curTheme(){const t=document.documentElement.dataset.theme;return t==="light"||t==="dark"?t:(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light")}
+function drawThemeBtn(){const b=$("#themebtn");if(!b)return;const d=curTheme()==="dark";b.textContent=d?"☀ Tag":"☾ Nacht";b.title=d?"Zum Tagmodus wechseln":"Zum Nachtmodus wechseln";b.setAttribute("aria-label",b.title)}
+drawThemeBtn();try{matchMedia("(prefers-color-scheme: dark)").addEventListener("change",drawThemeBtn)}catch(e){}
+function mixSave(){const v=[...document.querySelectorAll("input[name=mixt]:checked")].map(x=>x.value);ls.set("met-mix",v);const m=$("#mixmsg");if(m)m.textContent=(v.length?v.length+" Themen ausgewählt.":"Noch keine Themen ausgewählt.")+" „Endlos lernen“ läuft, bis du auf „Beenden“ tippst."}
+document.addEventListener("change",e=>{if(e.target.name==="mixt")mixSave()});
 document.addEventListener("submit",e=>{
   if(e.target.id==="loginf"){e.preventDefault();login($("#namein").value);return}
   if(e.target.id!=="gapf")return;e.preventDefault();
@@ -672,10 +742,10 @@ document.addEventListener("click",e=>{
     $("#trres").innerHTML=`<div class="fb info"><div class=kind>Musterlösung</div><b>${esc(it.en)}</b></div><p class=muted>Wie gut war deine Übersetzung?</p><div class=row><button class=btn data-act=trrate data-ok=1>Richtig</button><button class="btn alt" data-act=trrate data-ok=0>Falsch / unsicher</button></div>`}
   else if(a==="trrate"){answer(b.dataset.ok==="1",$("#trin").value);next()}
   else if(a==="next")next();
-  else if(a==="quit"){S.done=true;location.hash="#start"}
+  else if(a==="quit"){if(S.endless&&S.res.length){finish();return}S.done=true;location.hash="#start"}
   else if(a==="review"){const d=dueItems().sort((x,y)=>rec(x.id).due-rec(y.id).due);const n=d.filter(isNow).slice(0,18),o=d.filter(i=>!isNow(i)).slice(0,7);startSession("Wiederholung",shuf([...n,...o]),"review")}
   else if(a==="wrong")startSession("Fehler üben",shuf(wrongItems()).slice(0,20),"review");
-  else if(a==="newcards")startSession("Neue Karten · Lesson VI",shuf(ITEMS.filter(i=>isNow(i)&&!rec(i.id))).slice(0,12),"practice");
+  else if(a==="newcards")startSession("Neue Karten · "+NOWL,shuf(ITEMS.filter(i=>isNow(i)&&!rec(i.id))).slice(0,12),"practice");
   else if(a==="oldmix")startSession("Nebenbei: letztes Jahr",shuf(ITEMS.filter(i=>!isNow(i))).slice(0,12),"practice");
   else if(a==="practice"){const t=b.dataset.t,m=b.dataset.m;let its=itemsOf(t);
     if(m==="cards")its=its.filter(i=>i.k==="vocab");if(m==="trans")its=its.filter(i=>i.k==="trans");
@@ -684,6 +754,14 @@ document.addEventListener("click",e=>{
   else if(a==="test"){const x=buildTest(b.dataset.s,$("#tsel")?.value);startSession(x.title,x.items,"test")}
   else if(a==="quicktest"){const x=buildTest("mix");startSession(x.title,x.items,"test")}
   else if(a==="retest"){location.hash="#test"}
+  else if(a==="theme"){const n=curTheme()==="dark"?"light":"dark";document.documentElement.dataset.theme=n;try{localStorage.setItem("met-theme",n)}catch(e){}drawThemeBtn()}
+  else if(a==="endless")startEndless("Endlos: "+T(b.dataset.t).short,itemsOf(b.dataset.t));
+  else if(a==="endlessnow")startEndless("Endlos: dieses Jahr",ITEMS.filter(isNow));
+  else if(a==="endlessall")startEndless("Endlos: alle Themen",ITEMS.slice());
+  else if(a==="mixall"||a==="mixnone"){document.querySelectorAll("input[name=mixt]").forEach(x=>{const t=T(x.value);if(a==="mixnone")x.checked=false;else if(t.year===b.dataset.y)x.checked=true});mixSave()}
+  else if(a==="mixgo"||a==="mixendless"){const x=mixItems();if(!x.sel.length){$("#mixmsg").textContent="Wähle zuerst mindestens ein Thema aus.";return}
+    const pre=x.m==="cards"?"Vokabeln: ":x.m==="trans"?"Übersetzen: ":"";
+    if(a==="mixgo")startSession("Auswahl: "+pre+x.label,shuf(x.its).slice(0,25),"practice");else startEndless("Endlos: "+pre+x.label,x.its)}
   else if(a==="pickprofile")login(b.dataset.name);
   else if(a==="import"){b.disabled=true;doImport().finally(()=>{b.disabled=false})}
   else if(a==="backup")doBackup();
