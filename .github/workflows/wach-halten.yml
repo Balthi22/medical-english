@@ -1,0 +1,15 @@
+# Hält die kostenlose Supabase-Datenbank wach: alle 3 Tage eine kleine Leseanfrage.
+# (Supabase pausiert kostenlose Projekte nach ca. 7 Tagen ohne Zugriff.)
+name: Datenbank wach halten
+on:
+  schedule:
+    - cron: "17 6 */3 * *"
+  workflow_dispatch:
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Supabase anfragen
+        run: |
+          curl -fsS "https://qkmxwjvjttmewvbjcbaj.supabase.co/rest/v1/profiles?select=key&limit=1" \
+            -H "apikey: sb_publishable_ilXju5fgtWDR5YqM3BhUkA_os85OKf_"
