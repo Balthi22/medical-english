@@ -40,6 +40,7 @@ h1{font:700 clamp(32px,5vw,48px)/1.06 var(--disp);letter-spacing:-.03em;margin:0
 .wbtn{font:500 14px/1 var(--font);color:var(--ink);background:var(--fill);border:0;border-radius:999px;padding:9px 14px;cursor:pointer;transition:background .15s}
 @media(hover:hover){.wbtn:hover{background:var(--fill2)}}
 .hright{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px}
+.lastin{color:var(--mute);font-variant-numeric:tabular-nums}
 .tmr{display:inline-flex;align-items:center;gap:7px;font-variant-numeric:tabular-nums;color:var(--ink);font-weight:500}
 .dot{width:8px;height:8px;border-radius:50%;background:var(--quiet);flex:none;transition:background .2s,box-shadow .2s}
 .dot.on{background:var(--grn);box-shadow:0 0 0 4px var(--grnbg)}
@@ -411,9 +412,17 @@ function mergeProgress(...xs){xs=xs.filter(x=>x&&typeof x==="object"&&!x.deleted
       if(nr>no||(nr===no&&num(r.due)>num(o.due)))out.items[k]={...r}});
     (Array.isArray(x.tests)?x.tests:[]).forEach(t=>{if(!t||typeof t!=="object")return;const id=[num(t.d),t.title,t.ok,t.tot].join("|");if(!seen.has(id)){seen.add(id);out.tests.push(t)}});
     out.time=mergeTime(out.time,x.time);out.updated=Math.max(out.updated,num(x.updated))});
+  const lg=mergeLogin(...xs.map(x=>x.login));if(lg)out.login=lg;
   out.tests.sort((a,b)=>num(b.d)-num(a.d));out.tests=out.tests.slice(0,30);return out}
+/* Login-Zeiten: cur = Beginn des aktuellen Besuchs, prev = Beginn des vorherigen (geräteübergreifend zusammengeführt). */
+function mergeLogin(...a){const v=[...new Set(a.flatMap(l=>l&&typeof l==="object"?[num(l.cur),num(l.prev)]:[]).filter(Boolean))].sort((x,y)=>y-x);return v.length?{cur:v[0],prev:v[1]||0}:null}
+/* Ein neuer Besuch zählt erst nach 30 Minuten ohne Aktivität. Nur lokal setzen, es wird beim nächsten Abgleich mit hochgeladen. */
+function markLogin(){if(!me)return;const l=P.login&&typeof P.login==="object"?P.login:{},now=Date.now();
+  if(l.cur&&now-Math.max(num(l.cur),num(P.updated))<30*6e4)return;P.login={cur:now,prev:num(l.cur)};ls.set("met-p-"+me.key,P)}
+function fmtLogin(t){if(!t)return "Erster Login";const d=new Date(t),hm=d.toLocaleTimeString("de-DE",{hour:"2-digit",minute:"2-digit"}),k=dayKey(t);
+  return "Letzter Login: "+(k===dayKey(Date.now())?"heute":k===dayKey(Date.now()-DAY)?"gestern":d.toLocaleDateString("de-DE",{weekday:"short",day:"numeric",month:"numeric"}))+", "+hm}
 function sig(x){x=x||{};const its=x.items&&typeof x.items==="object"?x.items:{},t=x.time&&typeof x.time==="object"?x.time:{},d=t.days&&typeof t.days==="object"?t.days:{};
-  return JSON.stringify([Object.keys(its).sort().map(k=>{const r=its[k]||{};return [k,num(r.b),num(r.r),num(r.w),num(r.due),r.last]}),(Array.isArray(x.tests)?x.tests:[]).map(t=>num(t&&t.d)),num(t.total),Object.keys(d).sort().map(k=>[k,num(d[k])])])}
+  return JSON.stringify([Object.keys(its).sort().map(k=>{const r=its[k]||{};return [k,num(r.b),num(r.r),num(r.w),num(r.due),r.last]}),(Array.isArray(x.tests)?x.tests:[]).map(t=>num(t&&t.d)),num(t.total),Object.keys(d).sort().map(k=>[k,num(d[k])]),num(x.login&&x.login.cur),num(x.login&&x.login.prev)])}
 const blankP=()=>({v:1,items:{},tests:[],updated:0});
 const ls={get(k){try{return JSON.parse(localStorage.getItem(k)||"null")}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 const keyOf=n=>String(n).toLowerCase().replace(/ß/g,"ss").normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/[^a-z0-9]+/g,"-").replace(/^-+|-+$/g,"").slice(0,60);
@@ -427,7 +436,7 @@ async function login(name){
   if(!known){lp.push(me);ls.set("met-profiles",lp)}
   let local=ls.get("met-p-"+key);
   if(!local){const old=ls.get("met-progress");if(old&&old.items&&Object.keys(old.items).length&&!ls.get("met-migrated")){local=old;ls.set("met-migrated",1);ls.set("met-p-"+key,old)}}
-  P=local||blankP();dbOK=false;seenRemote=0;S=null;pend=0;lastAct=0;location.hash="#start";route();syncFromDb();
+  P=local||blankP();markLogin();dbOK=false;seenRemote=0;S=null;pend=0;lastAct=0;location.hash="#start";route();syncFromDb();
 }
 function logout(){clearTimeout(saveTimer);if(me&&P.updated)ls.set("met-p-"+me.key,P);pend=0;lastAct=0;me=null;P=blankP();S=null;ls.set("met-current",null);if(location.hash==="#start")route();else location.hash="#start"}
 async function syncFromDb(){
@@ -451,13 +460,13 @@ async function pushDb(){
   try{const h=await db.doc("profiles/"+k).head();
     if(h&&!h.deleted&&h.updated!==seenRemote&&h.updated!==P.updated){const s=await db.doc("profiles/"+k).get();
       if(me&&me.key===k&&s.exists){Object.assign(P,mergeProgress(P,s.data()));P.updated=Math.max(Date.now(),h.updated+1);ls.set("met-p-"+k,P)}}
-    if(me&&me.key===k){await db.doc("profiles/"+k).set({name:me.name,items:P.items,tests:P.tests,time:P.time||{total:0,days:{}},updated:P.updated});seenRemote=P.updated;dbWritable=true;dbOK=true}}
+    if(me&&me.key===k){await db.doc("profiles/"+k).set({name:me.name,items:P.items,tests:P.tests,time:P.time||{total:0,days:{}},...(P.login?{login:P.login}:{}),updated:P.updated});seenRemote=P.updated;dbWritable=true;dbOK=true}}
   catch(e){if(e&&e.code==="invalid_argument"&&dbWritable!==true)dbWritable=false}
   writing=false;foot();if(dirty){dirty=false;pushDb()}}
 function save(){if(!me)return;P.updated=Date.now();ls.set("met-p-"+me.key,P);clearTimeout(saveTimer);saveTimer=setTimeout(pushDb,1500)}
 function foot(){const src=` Inhalte: deine Handouts und Arbeitsblätter aus E3. LJ (${NOWL}) und E 2 (Lesson I–V).`;
   $("#foot").textContent=(!me?"":!db?`Fortschritt von ${me.name} wird in diesem Browser gespeichert (Online-Speicher ist noch nicht eingerichtet).`:dbOK&&dbWritable!==false?`Fortschritt von ${me.name} wird online gespeichert und ist auf jedem Gerät abrufbar.`:`Online-Speicher gerade nicht erreichbar. Fortschritt von ${me.name} wird in diesem Browser gespeichert und beim nächsten Öffnen hochgeladen.`)+src}
-function renderWho(){$("#who").innerHTML=me?`<span class=tmr title="Gezählt wird nur aktive Lernzeit"><i class=dot id=tdot></i><span id=tmr></span></span><span>Angemeldet als <b>${esc(me.name)}</b></span><button class=wbtn data-act=logout>Konto wechseln</button>`:"";if(me)drawTimer()}
+function renderWho(){$("#who").innerHTML=me?`<span class=tmr title="Gezählt wird nur aktive Lernzeit"><i class=dot id=tdot></i><span id=tmr></span></span><span class=lastin>${fmtLogin(num(P.login&&P.login.prev))}</span><span>Angemeldet als <b>${esc(me.name)}</b></span><button class=wbtn data-act=logout>Konto wechseln</button>`:"";if(me)drawTimer()}
 function vLogin(){
   setNav("");
   view(`<div class=q style="max-width:600px"><div class=panel><h2>Wer lernt?</h2><p>Gib deinen Namen ein. Unter diesem Namen werden deine Fortschritte, Wiederholungen und Testergebnisse gespeichert. Ein Passwort brauchst du nicht.</p>
@@ -558,7 +567,7 @@ async function doImport(){const msg=$("#impmsg"),f=$("#impfile")?.files?.[0];let
   refreshClassViews();
   say(!!names.length,names.length?`Übernommen und zusammengeführt: ${names.join(", ")}.`:"In der Datei wurden keine Konten gefunden.");
   if($("#imptxt"))$("#imptxt").value="";if($("#impfile"))$("#impfile").value=""}
-{const c=ls.get("met-current");if(c&&c.key){me=c;P=ls.get("met-p-"+c.key)||blankP();syncFromDb()}}
+{const c=ls.get("met-current");if(c&&c.key){me=c;P=ls.get("met-p-"+c.key)||blankP();markLogin();syncFromDb()}}
 foot();
 
 const rec=id=>P.items[id];
