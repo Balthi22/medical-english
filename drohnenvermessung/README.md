@@ -9,14 +9,26 @@ Web-App zum Vermessen von Luftbildern einer DJI Mini 5 (Pro). Läuft komplett im
 1. **Bilder**: JPEG-Fotos ablegen. Gelesen werden aus EXIF und DJI-XMP: GPS (Breite/Länge), relative Flughöhe, Gimbal-Neigung und -Richtung, Brennweite.
 2. **Maßstab**: Die tatsächliche Länge des farbigen Maßstabs eingeben (Pflicht), optional die Farbe wählen.
 3. **Auswerten**:
-   - In jedem Bild wird der Maßstab automatisch gesucht: farbige, lange, gerade Objekte (auch gestreift), deren Länge zur erwarteten Pixellänge aus Flughöhe und Brennweite passt. Jeder Fund wird in voller Auflösung nachgemessen (Achse aus Bildmomenten, Enden subpixelgenau aus dem Längsprofil).
-   - Wird kein Maßstab gefunden, erscheint eine Meldung mit „Maßstab manuell setzen“: auf den Maßstab im Luftbild klicken, dann in der Vollauflösung Anfang und Ende markieren (oder zwei farbige Marken). Der manuelle Maßstab wird genauso in die Berechnung übernommen.
-   - Bildmerkmale (ORB) werden zwischen überlappenden Bildern verknüpft (RANSAC, Ähnlichkeitstransformation).
-   - Eine Ausgleichsrechnung bestimmt für jedes Bild Lage, Drehung und Maßstab. Eingänge: Verknüpfungspunkte, GPS (±2,5 m), Kamerarichtung, EXIF-Maßstab und **jeder registrierte Maßstab als feste Bedingung**. Die EXIF-Höhe wird über die Maßstäbe korrigiert, auffällige Maßstabsfunde werden verworfen.
-4. **Messen** (erst möglich, wenn ein Maßstab registriert ist): Strecke, Polylinie, Fläche in m² mit Umfang, Punkt mit Koordinaten. Jede Messung zeigt eine Unsicherheit (95 %) aus Maßstab, Bildverknüpfung und Klickgenauigkeit, rot über 0,5 m. Export als CSV, GeoJSON, PNG, Projektdatei.
+   - In jedem Bild wird der Maßstab automatisch gesucht: farbige, lange, gerade Objekte (auch gestreift), deren Länge zur erwarteten Pixellänge aus Flughöhe und Brennweite passt. Jeder Fund wird in voller Auflösung nachgemessen. Am Bildrand abgeschnittene Funde werden verworfen.
+   - Wird kein Maßstab gefunden, erscheint eine Meldung mit „Maßstab manuell setzen“: den Maßstab im Luftbild von Hand einzeichnen (Linie vom Anfang bis zum Ende ziehen, Werkzeug „Maßstab“, Taste M), danach in der Vollauflösung die Enden genau setzen. Der eingezeichnete Maßstab wird genauso in die Berechnung übernommen.
+   - Bildmerkmale (ORB) werden zwischen überlappenden Bildern verknüpft. Fotos von verschiedenen Standorten werden über ihre GPS-Koordinaten zueinander gelegt; jeder Bildblock wird über seinen eigenen Maßstab kalibriert.
+   - **Gelände**: Höhenunterschiede werden automatisch aus der Parallaxe zwischen überlappenden Bildern erkannt. Bildlagen und ein Höhenraster werden gemeinsam ausgeglichen (Bezug: Höhe der Maßstäbe). Die Höhe beider Maßstabsenden wird per Stereo-Korrelation gemessen.
+4. **Messen** (erst möglich, wenn ein Maßstab registriert ist): Strecke, Polylinie, Fläche in m² mit Umfang, Punkt mit Koordinaten.
+   - An jedem Messpunkt wird die Höhe per Stereo-Korrelation in den Nachbarbildern bestimmt und der Höhenversatz herausgerechnet.
+   - Strecken und Flächen sind waagerecht (wie im Lageplan); zusätzlich werden Höhenunterschied und Schräglänge angezeigt.
+   - Jede Messung zeigt eine Unsicherheit (95 %), rot über 0,5 m.
+   - Gezeichnete Felder lassen sich benennen und einfärben (Palette oder eigene Farbe). Flächen haben eine einstellbare Deckkraft. Die Namen stehen auf der Karte (Taste „T“ oben rechts blendet sie aus).
+   - Höhenkarte: Schaltfläche mit dem Berg-Symbol oben rechts.
+5. **Exportieren**: Lageplan (JPG), Einzelfotos mit Einzeichnungen (GPS-Daten bleiben erhalten), Bericht (HTML, druckbar als PDF), CSV, GeoJSON (mit Farben und Höhen), Projektdatei; optional als ZIP.
+
+## Datenmenge
+
+- Es gibt keine Upload-Grenze, weil nichts hochgeladen wird. Die Grenze ist der Arbeitsspeicher des Browsers.
+- Die Anzeigeauflösung passt sich der Bildanzahl an: bis 40 Bilder 2048 px, bis 100 Bilder 1536 px, bis 250 Bilder 1024 px, darüber 768 px. Gemessen wird immer in den Originalpixeln.
+- Empfohlen sind bis etwa 400 Bilder pro Projekt; über 500 erscheint ein Hinweis.
 
 ## Für ±0,5 m
 
-- Senkrecht fotografieren (Gimbal −90°), gleiche Höhe, ca. 70 % Überlappung.
-- Maßstab ≥ 2 m, kräftige Farbe, flach, nicht am Bildrand; besser zwei Maßstäbe (Kontrolle).
-- Ebenes Gelände: die Auswertung ist 2D, Höhenunterschiede verfälschen Strecken.
+- Senkrecht fotografieren (Gimbal −90°), gleiche Flughöhe, 60–80 % Überlappung.
+- Maßstab ≥ 2 m, kräftige Farbe, möglichst flach liegend, nicht am Bildrand; besser zwei Maßstäbe (Kontrolle).
+- Hanglagen und Hügel werden korrigiert, solange jeder Messpunkt in mindestens zwei Bildern zu sehen ist. Einheitlich gefärbte Flächen (z. B. glatte Dächer) liefern keine Stereo-Höhe; dort wird das Geländemodell verwendet.
