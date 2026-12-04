@@ -1,6 +1,6 @@
 # Drohnen-Aufmaß
 
-Web-App zum Vermessen von Luftbildern einer DJI Mini 5 (Pro). Läuft komplett im Browser: Es werden keine Bilder hochgeladen oder gespeichert.
+Web-App zum Vermessen von Luftbildern einer DJI Mini 5 (Pro). Läuft komplett im Browser: Es werden keine Bilder hochgeladen. Projekte lassen sich lokal im Browser oder als Datei speichern.
 
 **Öffnen:** `drohnenvermessung/index.html` im Browser öffnen (Chrome, Edge oder Firefox, aktuelle Version). Beim ersten Auswerten wird einmalig OpenCV (ca. 10 MB) von cdn.jsdelivr.net geladen.
 
@@ -18,8 +18,17 @@ Web-App zum Vermessen von Luftbildern einer DJI Mini 5 (Pro). Läuft komplett im
    - Strecken und Flächen sind waagerecht (wie im Lageplan); zusätzlich werden Höhenunterschied und Schräglänge angezeigt.
    - Jede Messung zeigt eine Unsicherheit (95 %), rot über 0,5 m.
    - Gezeichnete Felder lassen sich benennen und einfärben (Palette oder eigene Farbe). Flächen haben eine einstellbare Deckkraft. Die Namen stehen auf der Karte (Schaltfläche „T“ oben rechts blendet sie aus).
+   - Eine Fläche wird abgeschlossen, sobald der Startpunkt erneut angeklickt wird (er wird hervorgehoben, Hinweis „Fläche schließen“). Alternativ Doppelklick oder Enter.
    - Höhenkarte: Schaltfläche mit dem Berg-Symbol oben rechts.
 5. **Exportieren**: Lageplan (JPG), Einzelfotos mit Einzeichnungen (GPS-Daten bleiben erhalten), Bericht (HTML, druckbar als PDF), CSV, GeoJSON (mit Farben und Höhen), Projektdatei; optional als ZIP.
+
+## Projekte speichern
+
+- **Speichern** (oder Strg+S): Das Projekt wird mit Name, Maßstäben, Verknüpfungen, Messungen und den Fotos im Browser gespeichert (IndexedDB). Neben dem Projektnamen steht, ob ungespeicherte Änderungen vorliegen.
+- **Projekte …**: Liste der gespeicherten Projekte zum Öffnen oder Löschen; dort auch „Neues Projekt“ und „Projektdatei öffnen …“.
+- **Als Datei sichern**: ZIP mit `projekt.json` und allen Fotos (bis ca. 3,9 GB), z. B. zur Weitergabe oder für einen anderen Rechner. Die Datei wird über „Projektdatei öffnen …“ wieder geladen.
+- Ist der Browser-Speicher nicht verfügbar (z. B. in eingebetteten Ansichten), wird das Projekt ohne Fotos im privaten Konto-Speicher abgelegt. Beim Öffnen werden die Fotos dann erneut ausgewählt und über Name und Größe zugeordnet.
+- Beim Öffnen werden die gespeicherten Ergebnisse direkt übernommen, ein erneutes Auswerten ist nicht nötig.
 
 ## Datenmenge
 

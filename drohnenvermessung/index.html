@@ -145,6 +145,21 @@ button,input,select{font:inherit;color:inherit}
 input[type=range]{width:100%;accent-color:var(--acc)}
 .ebox{background:var(--bg);border-radius:16px;width:min(560px,100%);max-height:100%;overflow-y:auto;padding:20px 22px;display:flex;flex-direction:column;gap:12px}
 .ebox h2{margin:0;font-size:24px}
+.proj{display:grid;gap:8px;padding:14px 0 14px;border-bottom:1px solid var(--line)}
+.proj .prow{display:flex;gap:8px;align-items:center}
+.proj input{flex:1;font:600 16px Barlow,sans-serif;border:1px solid var(--line);border-radius:10px;padding:0 10px;min-height:40px;background:var(--bg);color:var(--ink)}
+#pState{font-size:12.5px;color:var(--mute);white-space:nowrap}
+#pState.dirty{color:var(--warn)}
+.pbtns{display:flex;gap:6px;flex-wrap:wrap}
+.pbtns .btn{flex:1 1 auto}
+.plist{list-style:none;margin:0;padding:0;display:grid;gap:6px;max-height:340px;overflow-y:auto}
+.plist li{display:grid;grid-template-columns:64px minmax(0,1fr) auto auto;gap:10px;align-items:center;padding:8px;border-radius:10px;background:var(--panel)}
+.plist img{width:64px;height:48px;object-fit:cover;border-radius:6px;background:#0003}
+.plist b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.plist span{font-size:13px;color:var(--mute)}
+.plist .cur{outline:2px solid var(--acc)}
+.pneed{background:var(--panel);border-left:4px solid var(--acc);border-radius:10px;padding:12px 14px;display:grid;gap:10px}
+.pneed p{margin:0}
 .opts{display:grid;gap:4px}
 .opts>label{display:grid;grid-template-columns:28px minmax(0,1fr);gap:6px;align-items:start;padding:8px 10px;border-radius:10px;background:var(--panel);font-size:14px;color:var(--mute);line-height:1.35;cursor:pointer}
 .opts b{display:block;color:var(--ink);font-size:15px;font-weight:600}
@@ -210,6 +225,10 @@ input[type=range]{width:100%;accent-color:var(--acc)}
   </main>
 
   <aside class="side">
+    <section class="proj" aria-label="Projekt">
+      <div class="prow"><input id="pName" placeholder="Projektname" aria-label="Projektname" maxlength="80"><span id="pState"></span></div>
+      <div class="pbtns"><button class="btn sm" id="pSave" title="Projekt speichern (Strg+S)">Speichern</button><button class="btn sm" id="pOpen">Projekte …</button><button class="btn sm" id="pFile" title="Projekt mit allen Fotos als ZIP-Datei sichern">Als Datei sichern</button></div>
+    </section>
     <section class="step need" id="st1">
       <h2><span class="num">1</span>Bilder</h2>
       <label class="drop" id="drop"><input type="file" id="files" accept="image/jpeg,.jpg,.jpeg" multiple><b>JPEGs hier ablegen</b><span>oder klicken zum Auswählen</span></label>
@@ -241,7 +260,7 @@ input[type=range]{width:100%;accent-color:var(--acc)}
       <div class="lock" id="lockNote">Messen ist gesperrt, bis mindestens ein Maßstab registriert ist.</div>
       <ul class="mlist" id="mList"></ul>
       <div class="exp">
-        <button class="btn sm" id="eOpen" style="background:var(--ink);color:var(--bg);border-color:var(--ink)">Exportieren …</button><button class="btn sm" id="eCopy">Tabelle kopieren</button><label class="btn sm" for="pLoad">Projekt laden</label><input type="file" id="pLoad" accept=".json,application/json" hidden>
+        <button class="btn sm" id="eOpen" style="background:var(--ink);color:var(--bg);border-color:var(--ink)">Exportieren …</button><button class="btn sm" id="eCopy">Tabelle kopieren</button>
       </div>
     </section>
     <details class="tips"><summary>So erreichen Sie ±0,5 m</summary><ul>
@@ -281,11 +300,24 @@ input[type=range]{width:100%;accent-color:var(--acc)}
       <label><input type="checkbox" id="exRep" checked><span><b>Bericht</b> HTML-Datei mit Lageplan, allen Werten, Eckpunkt-Koordinaten, Maßstäben und Genauigkeit. Im Browser öffnen und als PDF drucken.</span></label>
       <label><input type="checkbox" id="exCsv" checked><span><b>Messwerte als Tabelle</b> CSV für Excel</span></label>
       <label><input type="checkbox" id="exGeo"><span><b>GeoJSON</b> Linien, Flächen und Punkte mit Koordinaten für GIS (z. B. QGIS)</span></label>
-      <label><input type="checkbox" id="exProj"><span><b>Projektdatei</b> zum späteren Weiterarbeiten (mit denselben Fotos wieder laden)</span></label>
+      <label><input type="checkbox" id="exProj"><span><b>Projektdatei ohne Fotos</b> (JSON). Zum Weiterarbeiten mit Fotos besser „Als Datei sichern“ links oben.</span></label>
     </div>
     <label class="chk"><input type="checkbox" id="exZip" checked> Alles in einer ZIP-Datei bündeln</label>
     <div class="prog" id="exProg" hidden><div class="bar"><i></i></div><span></span></div>
     <div class="mbtns"><button class="btn" id="exCancel">Schließen</button><button class="btn primary" id="exGo">Exportieren</button></div>
+  </div>
+</div>
+
+<div class="modal" id="projM" hidden role="dialog" aria-modal="true" aria-labelledby="pmT">
+  <div class="ebox">
+    <h2 id="pmT">Projekte</h2>
+    <p class="hint" id="pmInfo" style="margin:0"></p>
+    <ul class="plist" id="pmList"></ul>
+    <div class="pneed" id="pmNeed" hidden><p id="pmNeedT"></p><label class="btn primary" for="pPhotos">Fotos auswählen</label></div>
+    <div class="prog" id="pmProg" hidden><div class="bar"><i></i></div><span></span></div>
+    <div class="mbtns"><button class="btn" id="pmNew">Neues Projekt</button><label class="btn" for="pLoad">Projektdatei öffnen …</label><button class="btn" id="pmX">Schließen</button></div>
+    <input type="file" id="pLoad" accept=".zip,.json,application/zip,application/json" hidden>
+    <input type="file" id="pPhotos" accept="image/jpeg,.jpg,.jpeg" multiple hidden>
   </div>
 </div>
 
@@ -861,7 +893,7 @@ function solve(hg = S.hg) {
       const sp = 0.9 / Math.min(Ai.mr || 0.2, Bj.mr || 0.2) * g, w = 1 / (sp * sp);
       const Hi = G ? camH(Ai, cur[i]) : NaN, Hj = G ? camH(Bj, cur[j]) : NaN, useH = Hi > 0 && Hj > 0;
       const { P, Q, n, use } = useH ? { P: pr.P, Q: pr.Q, n: pr.P.length / 2, use: null } : tiesOf(pr);
-      let wr = rw.get(pr); if (useH && !wr) rw.set(pr, wr = new Float32Array(n).fill(1));
+      let wr = rw.get(pr); if (useH && !wr) { rw.set(pr, wr = new Float32Array(n).fill(1)); wr.fill(0, pr.np ?? n); }
       for (let k = 0; k < n; k++) {
         if (use && !use[k]) continue;
         const ui = (P[2 * k] - Ai.W / 2) / NORM, vi = (P[2 * k + 1] - Ai.H / 2) / NORM, uj = (Q[2 * k] - Bj.W / 2) / NORM, vj = (Q[2 * k + 1] - Bj.H / 2) / NORM;
@@ -874,7 +906,9 @@ function solve(hg = S.hg) {
         const ci = cur[i], cj = cur[j], Pi = toW(Ai, P[2 * k], P[2 * k + 1], ci), Pj = toW(Bj, Q[2 * k], Q[2 * k + 1], cj);
         const gx = (Pi[0] - ci.tx) / Hi - (Pj[0] - cj.tx) / Hj, gy = (Pi[1] - ci.ty) / Hi - (Pj[1] - cj.ty) / Hj;
         const [ns, ws] = hAtG((Pi[0] + Pj[0]) / 2, (Pi[1] + Pj[1]) / 2), ww = w * wr[k];
-        if (it) { const h = ns.reduce((s, nn, q) => s + hn[nn] * ws[q], 0), rx = Pi[0] - Pj[0] - h * gx, ry = Pi[1] - Pj[1] - h * gy, r = Math.hypot(rx, ry) / sp; wr[k] = r > 3 ? 3 / r : 1; }
+        // robust: grobe Ausreißer fallen heraus; Zusatzpunkte (Parallaxe) zählen nur, wenn sie zum Höhenmodell passen
+        if (it) { const h = ns.reduce((s, nn, q) => s + hn[nn] * ws[q], 0), rx = Pi[0] - Pj[0] - h * gx, ry = Pi[1] - Pj[1] - h * gy, r = Math.hypot(rx, ry) / sp; wr[k] = k >= (pr.np ?? n) ? (r < 3 ? 1 : 0) : r < 3 ? 1 : r < 6 ? 3 / r : 0; }
+        if (!wr[k]) continue;
         add([4 * i, 4 * i + 1, 4 * i + 2, 4 * j, 4 * j + 1, 4 * j + 2, ...ns.map(nn => 4 * N + nn)], [ui, -vi, 1, -uj, vj, -1, ...ws.map(x => -gx * x)], 0, ww);
         add([4 * i, 4 * i + 1, 4 * i + 3, 4 * j, 4 * j + 1, 4 * j + 3, ...ns.map(nn => 4 * N + nn)], [vi, ui, 1, -vj, -uj, -1, ...ws.map(x => -gy * x)], 0, ww);
       }
@@ -1075,9 +1109,10 @@ async function terrainSolve() {
   for (const pr of S.pairs) pr.Pc = pr.Qc = pr.use = null;
   for (const c of S.calibs) c.h1 = c.h2 = c.dh1 = c.dh2 = 0;
   S.hg = S.hpts = S.hgrid = S.hstat = null; S.hmap = null;
-  if (!S.images.some(m => camH(m) > 0) || !S.pairs.some(p => !p.off)) return;
+  if (window.__DAnoTerrain || !S.images.some(m => camH(m) > 0) || !S.pairs.some(p => !p.off)) return;
   setProg(0.97, 'Geländehöhen aus Bildparallaxe …'); await tick();
   const hg = makeHGrid(); if (!hg) return;
+  const planar = S.images.map(m => ({ ...m.Ts })), rel0 = scaleRel(); S.terrainBad = false;
   S.hg = hg; solve(); pairResiduals(); applyT();
   // Höhe beider Maßstabsenden genau per Stereo-Korrelation (schon wenige cm Neigung verändern die Länge am Bildrand merklich)
   terrainModel();
@@ -1096,6 +1131,13 @@ async function terrainSolve() {
   if (on.length >= 3) {
     const bad = on.filter(c => { if (!c.method.startsWith('auto') || c.userSet) return false; const m = imgById(c.img), cg = calGeom(c, m), Lw = Math.hypot(...[0, 1].map(i => toW(m, ...cg.p2)[i] - toW(m, ...cg.p1)[i])); return Math.abs(Lw / cg.L - 1) > 0.015; });
     if (bad.length && bad.length < on.length / 2) { bad.forEach(c => { c.on = false; c.reject = 'passt nach der Geländekorrektur nicht zu den anderen Maßstäben'; }); solve(); pairResiduals(); applyT(); }
+  }
+  // Absicherung: passt die Geländelösung schlechter zu den Maßstäben als die ebene Lösung, gilt die ebene
+  if (S.calibs.some(c => c.on) && scaleRel() > 1.5 * rel0 + 0.002) {
+    S.images.forEach((m, k) => { m.Ts = planar[k]; }); applyT();
+    S.hg = S.hpts = S.hgrid = S.hstat = null; S.terrainBad = true;
+    for (const c of S.calibs) c.h1 = c.h2 = c.dh1 = c.dh2 = 0; for (const pr of S.pairs) pr.Pc = pr.Qc = pr.use = null;
+    pairResiduals(); return;
   }
   terrainModel(); applyHeightCorr(S.hpts || []); pairResiduals();
   if (!S.hgrid) { S.hg = null; for (const c of S.calibs) c.h1 = c.h2 = 0; solve(); pairResiduals(); applyT(); }
@@ -1387,7 +1429,8 @@ function label2(name, t, x, y, col, tcol) {
 function drawMeasure(ms, sel, draft) {
   if (draft && !ms.pts.length) return;
   let pts = ms.pts.map(ptD);
-  if (draft && S.hoverW && ms.type !== 'point') pts = [...pts, S.hoverW];
+  const snap = draft && ms.type === 'area' && S.hoverS && nearStart(...S.hoverS);
+  if (draft && S.hoverW && ms.type !== 'point' && !snap) pts = [...pts, S.hoverW];
   if (!pts.length) return;
   const sp = pts.map(p => w2s(p[0], p[1])), col = ms.color;
   ctx.lineJoin = 'round'; ctx.lineCap = 'round';
@@ -1398,7 +1441,11 @@ function drawMeasure(ms, sel, draft) {
     path(); ctx.strokeStyle = col; ctx.lineWidth = (sel ? 3.5 : 2.5) * K; ctx.stroke();
   }
   for (const p of sp) { ctx.beginPath(); ctx.arc(p[0], p[1], (ms.type === 'point' ? 6 : 4.5) * K, 0, 7); ctx.fillStyle = '#fff'; ctx.fill(); ctx.lineWidth = 2.5 * K; ctx.strokeStyle = col; ctx.stroke(); }
-  const inf = info({ ...ms, pts: draft ? [...ms.pts, ...(S.hoverW && ms.type !== 'point' ? [anchor(S.hoverW[0], S.hoverW[1])] : [])] : ms.pts });
+  if (draft && ms.type === 'area' && ms.pts.length >= 3) {
+    const a = sp[0]; ctx.beginPath(); ctx.arc(a[0], a[1], (snap ? 11 : 8) * K, 0, 7); ctx.lineWidth = (snap ? 3 : 2) * K; ctx.strokeStyle = snap ? '#fff' : col; ctx.setLineDash(snap ? [] : [3 * K, 3 * K]); ctx.stroke(); ctx.setLineDash([]);
+    if (snap) label('Fläche schließen', a[0], a[1] - 24 * K, '#fff');
+  }
+  const inf = info({ ...ms, pts: draft ? [...ms.pts, ...(S.hoverW && ms.type !== 'point' && !snap ? [anchor(S.hoverW[0], S.hoverW[1])] : [])] : ms.pts });
   if (!inf) return;
   const segs = ms.type === 'area' && pts.length >= 3 ? pts.length : pts.length - 1;
   if (ms.type !== 'point' && ms.type !== 'dist' && segs >= 2 && inf.segs) for (let i = 0; i < segs; i++) {
@@ -1542,7 +1589,7 @@ function setTool(t) {
 }
 function updateHint() {
   const h = $('#hint'), t = S.tool;
-  const txt = { dist: 'Strecke: Anfangs- und Endpunkt klicken', path: 'Polylinie: Punkte klicken, Doppelklick oder Enter beendet', area: 'Fläche: Eckpunkte klicken, Doppelklick oder Enter schließt die Fläche', point: 'Punkt anklicken, um Koordinaten zu erhalten', calib: 'Maßstab einzeichnen: Linie vom Anfang bis zum Ende des Maßstabs ziehen (oder auf den Maßstab klicken für automatische Erkennung). Verschieben der Karte: Shift + Ziehen' }[t];
+  const txt = { dist: 'Strecke: Anfangs- und Endpunkt klicken', path: 'Polylinie: Punkte klicken, Doppelklick oder Enter beendet', area: 'Fläche: Eckpunkte klicken. Klick auf den Startpunkt (oder Doppelklick / Enter) schließt die Fläche', point: 'Punkt anklicken, um Koordinaten zu erhalten', calib: 'Maßstab einzeichnen: Linie vom Anfang bis zum Ende des Maßstabs ziehen (oder auf den Maßstab klicken für automatische Erkennung). Verschieben der Karte: Shift + Ziehen' }[t];
   if (!txt) { h.innerHTML = ''; return; }
   h.innerHTML = esc(txt) + ((t === 'path' || t === 'area') ? ' <button id="hDone">Fertig</button>' : '');
   const b = $('#hDone'); if (b) b.onclick = commitDraft;
@@ -1567,7 +1614,7 @@ cvs.addEventListener('pointermove', e => {
     S.view.z = clamp(pinch.z * d / pinch.d, 1e-3, 2000);
     const mid = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; S.view.cx = pinch.c[0] - (mid[0] - CW / 2) / S.view.z; S.view.cy = pinch.c[1] - (mid[1] - CH / 2) / S.view.z; draw(); return;
   }
-  S.hoverW = s2w(e.offsetX, e.offsetY);
+  S.hoverW = s2w(e.offsetX, e.offsetY); S.hoverS = [e.offsetX, e.offsetY];
   const ll = S.images.length ? w2ll(...S.hoverW) : null;
   $('#coord').textContent = S.images.length ? (ll ? `${fmt(ll[0], 6)}° N  ${fmt(ll[1], 6)}° O` : `${fmt(S.hoverW[0], 1)} / ${fmt(-S.hoverW[1], 1)} m`) : '';
   if (drag) {
@@ -1605,10 +1652,16 @@ function mapClick(x, y) {
   if (S.tool === 'pan') { const h = hitMeasure(x, y); S.sel = h ? h.id : null; refreshMeasures(); draw(); return; }
   if (S.tool === 'calib') { const m = imageAt(X, Y); if (m && inPoly([X, Y], m.fp)) { const [u, v] = toI(m, X, Y); openCal({ img: m.id, u, v }); } return; }
   if (!S.draft) return;
+  if (nearStart(x, y)) { commitDraft(); draw(); return; }
   const a = anchor(X, Y); if (!a) return;
   S.draft.pts.push(a);
   if (S.tool === 'point' || (S.tool === 'dist' && S.draft.pts.length === 2)) commitDraft();
   draw();
+}
+// Fläche schließen: Klick auf den ersten Eckpunkt (ab drei Punkten)
+function nearStart(x, y) {
+  const d = S.draft; if (!d || d.type !== 'area' || d.pts.length < 3) return false;
+  const s = w2s(...ptW(d.pts[0])); return Math.hypot(s[0] - x, s[1] - y) < 14;
 }
 function hitMeasure(x, y) {
   for (const ms of [...S.measures].reverse()) {
@@ -1623,7 +1676,8 @@ function hitMeasure(x, y) {
   return null;
 }
 document.addEventListener('keydown', e => {
-  if (e.target.closest('input,select,textarea') || !$('#cal').hidden || !$('#exp').hidden) return;
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') { e.preventDefault(); saveProject(); return; }
+  if (e.target.closest('input,select,textarea') || !$('#cal').hidden || !$('#exp').hidden || !$('#projM').hidden) return;
   const k = e.key.toLowerCase();
   if (k === 'escape') { if (S.draft && S.draft.pts.length) { startDraft(S.draft.type); draw(); } else setTool('pan'); }
   else if (k === 'enter') commitDraft();
@@ -1679,7 +1733,7 @@ function refresh() {
       ['Maßstabsgenauigkeit', on.length ? `±${fmt(rel * 200, 2)} %` : '–'],
       ['→ auf 50 m Strecke', on.length ? `<span class="${rel * 2 * 50 > 0.5 ? 'badc' : 'good'}">±${fmt(rel * 2 * 50, 2)} m</span>` : '–'],
       ['Höhenkorrektur EXIF', on.length && S.kAlt !== 1 ? `×${fmt(S.kAlt, 4)}` : '–'],
-      ['Gelände (aus Bildparallaxe)', S.hstat ? (S.hstat.range < 0.5 ? `<span class="good">eben (±${fmt(Math.max(S.hstat.range / 2, 0.05), 2)} m)</span>` : `<span class="warnc">${fmt(S.hstat.range, 1)} m Höhenunterschied</span>, korrigiert`) : (S.pairs.length ? '<span class="warnc">nicht bestimmbar</span>' : '–')]
+      ['Gelände (aus Bildparallaxe)', S.hstat ? (S.hstat.range < 0.5 ? `<span class="good">eben (±${fmt(Math.max(S.hstat.range / 2, 0.05), 2)} m)</span>` : `<span class="warnc">${fmt(S.hstat.range, 1)} m Höhenunterschied</span>, korrigiert`) : (S.terrainBad ? '<span class="warnc">nicht sicher bestimmbar – eine zweite, seitlich versetzte Flugbahn wird empfohlen</span>' : S.pairs.length ? '<span class="warnc">nicht bestimmbar</span>' : '–')]
     ].map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join('');
   } else { $('#quality').innerHTML = ''; S.stats = null; }
   $('#bHgt').hidden = !S.hstat; if (!S.hstat) S.showH = false; updateHLeg();
@@ -1908,8 +1962,9 @@ async function download(name, text, type) {
 }
 $('#eCopy').onclick = async () => { try { await navigator.clipboard.writeText(csv('\t').replace(/;/g, '\t')); toast('Tabelle in die Zwischenablage kopiert.'); } catch (e) { toast('Kopieren wurde vom Browser abgelehnt.'); } };
 function projectJson() {
-  return JSON.stringify({ app: 'drohnen-aufmass', v: 1, barLen: barLen(), color: $('#barColor').value, custom: $('#barCustom').value, origin: S.origin, kAlt: S.kAlt,
-    images: S.images.map(m => ({ name: m.name, size: m.size, id: m.id, Ts: m.Ts, mr: m.mr })), pairs: S.pairs.map(({ a, b, P, Q, n, np, off }) => ({ a, b, P, Q, n, np, off })),
+  const r2 = a => Array.from(a, v => Math.round(v * 100) / 100);
+  return JSON.stringify({ app: 'drohnen-aufmass', v: 2, pname: $('#pName').value.trim(), date: new Date().toISOString(), barLen: barLen(), color: $('#barColor').value, custom: $('#barCustom').value, origin: S.origin, kAlt: S.kAlt, learnedHue: S.learnedHue,
+    images: S.images.map(m => ({ name: m.name, size: m.size, id: m.id, Ts: m.Ts, mr: m.mr })), pairs: S.pairs.map(({ a, b, P, Q, n, np, off }) => ({ a, b, P: r2(P), Q: r2(Q), n, np, off })),
     calibs: S.calibs.map(({ thumb, ...c }) => c), measures: S.measures });
 }
 
@@ -2070,16 +2125,18 @@ dl{display:grid;grid-template-columns:max-content auto;gap:4px 18px}dt{color:#5a
 }
 const CRC_T = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
 function crc32(u) { let c = 0xFFFFFFFF; for (let i = 0; i < u.length; i++) c = CRC_T[(c ^ u[i]) & 0xFF] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; }
-async function makeZip(files) {
+async function makeZip(files, onProg) {
   const enc = new TextEncoder(), parts = [], cen = []; let off = 0;
   const d = new Date(), tm = (d.getHours() << 11) | (d.getMinutes() << 5) | (d.getSeconds() >> 1), dt = ((d.getFullYear() - 1980) << 9) | ((d.getMonth() + 1) << 5) | d.getDate();
+  let fi = 0;
   for (const f of files) {
-    const data = new Uint8Array(await (f.blob instanceof Blob ? f.blob : new Blob([f.blob])).arrayBuffer()), name = enc.encode(f.name), crc = crc32(data);
+    onProg && onProg(++fi, files.length); await tick();
+    const src = f.blob instanceof Blob ? f.blob : new Blob([f.blob]), data = new Uint8Array(await src.arrayBuffer()), name = enc.encode(f.name), crc = crc32(data);
     const h = new DataView(new ArrayBuffer(30));
     [[0, 0x04034b50, 4], [4, 20, 2], [6, 0x0800, 2], [8, 0, 2], [10, tm, 2], [12, dt, 2], [14, crc, 4], [18, data.length, 4], [22, data.length, 4], [26, name.length, 2], [28, 0, 2]].forEach(([o, v, n]) => n === 4 ? h.setUint32(o, v, true) : h.setUint16(o, v, true));
     const c = new DataView(new ArrayBuffer(46));
     [[0, 0x02014b50, 4], [4, 20, 2], [6, 20, 2], [8, 0x0800, 2], [10, 0, 2], [12, tm, 2], [14, dt, 2], [16, crc, 4], [20, data.length, 4], [24, data.length, 4], [28, name.length, 2], [30, 0, 2], [32, 0, 2], [34, 0, 2], [36, 0, 2], [38, 0, 4], [42, off, 4]].forEach(([o, v, n]) => n === 4 ? c.setUint32(o, v, true) : c.setUint16(o, v, true));
-    parts.push(h, name, data); cen.push(c, name); off += 30 + name.length + data.length;
+    parts.push(h, name, src); cen.push(c, name); off += 30 + name.length + data.length;
   }
   const cs = cen.reduce((s, x) => s + x.byteLength, 0), e = new DataView(new ArrayBuffer(22));
   [[0, 0x06054b50, 4], [4, 0, 2], [6, 0, 2], [8, files.length, 2], [10, files.length, 2], [12, cs, 4], [16, off, 4], [20, 0, 2]].forEach(([o, v, n]) => n === 4 ? e.setUint32(o, v, true) : e.setUint16(o, v, true));
@@ -2089,7 +2146,7 @@ const blobToDataUrl = b => new Promise(r => { const fr = new FileReader(); fr.on
 function exProg(f, t) { const p = $('#exProg'); if (f == null) { p.hidden = true; return; } p.hidden = false; p.querySelector('i').style.width = (f * 100).toFixed(1) + '%'; p.querySelector('span').textContent = t; }
 function openExport() {
   if (!S.images.length) { toast('Erst Bilder laden.'); return; }
-  try { $('#exTitle').value = localStorage.getItem('da-title') || $('#exTitle').value; } catch (e) { }
+  try { $('#exTitle').value = $('#pName').value.trim() || localStorage.getItem('da-title') || $('#exTitle').value; } catch (e) { }
   $('#exp').hidden = false; exProg(null);
 }
 async function runExport() {
@@ -2134,25 +2191,261 @@ $('#eOpen').onclick = openExport; $('#bExp').onclick = openExport;
 $('#exGo').onclick = runExport;
 $('#exCancel').onclick = () => { if (!S.busy) $('#exp').hidden = true; };
 $('#exPlan').onchange = () => document.querySelectorAll('input[name=exRes]').forEach(r => r.disabled = !$('#exPlan').checked);
+// ---------- Projekte: speichern und wieder öffnen
+// Ablage 1: Browser-Speicher (IndexedDB) mit allen Fotos. Ablage 2 (falls der Browser-Speicher hier gesperrt ist):
+// privater Datenspeicher der Seite, ohne Fotos. Immer möglich: ZIP-Datei mit Projekt und Fotos.
+function applyProject(p) {
+  const map = new Map(); let miss = 0;
+  for (const pi of p.images) { const m = S.images.find(x => x.name === pi.name && x.size === pi.size); if (m) { map.set(pi.id, m.id); m.Ts = pi.Ts; m.mr = pi.mr; m.scanned = true; } else miss++; }
+  if (miss === p.images.length) throw new Error('keines der Projektfotos ist geladen');
+  $('#barLen').value = p.barLen || ''; $('#barColor').value = p.color || 'auto'; $('#barCustom').value = p.custom || '#ff6a00'; $('#barCustom').hidden = $('#barColor').value !== 'custom';
+  S.origin = p.origin || S.origin; S.kAlt = p.kAlt || 1; S.learnedHue = p.learnedHue ?? S.learnedHue;
+  const mp = x => map.get(x);
+  S.pairs = (p.pairs || []).filter(q => mp(q.a) && mp(q.b)).map(q => ({ ...q, a: mp(q.a), b: mp(q.b) }));
+  S.calibs = (p.calibs || []).filter(c => mp(c.img)).map(c => ({ ...c, img: mp(c.img), id: S.nid++ }));
+  S.measures = (p.measures || []).map(ms => ({ ...ms, id: S.nid++, pts: ms.pts.filter(q => mp(q.i)).map(q => ({ ...q, i: mp(q.i), hmv: undefined })) })).filter(ms => ms.pts.length);
+  S.scanKey = S.pairs.length || S.calibs.length ? `${$('#barColor').value}|${$('#barCustom').value}|${barLen()}` : null;
+  S.hg = null;
+  placeInitial(); for (const m of S.images) if (!m.Ts) m.Ts = { ...m.T0 };
+  applyT(); terrainModel(); applyHeightCorr(S.hpts || []); pairResiduals(); components2(); applyT();
+  if (p.pname) $('#pName').value = p.pname;
+  fitView(); refresh(); draw();
+  queueHeights(allPts().filter(q => !Number.isFinite(q.h)));
+  return miss;
+}
+function resetAll() {
+  for (const m of S.images) m.bmp && m.bmp.close && m.bmp.close();
+  Object.assign(S, { images: [], pairs: [], calibs: [], measures: [], origin: null, kAlt: 1, comp: {}, stats: null, scanKey: null, learnedHue: null, sel: null, hover: null, hg: null, hpts: null, hgrid: null, hstat: null, hmap: null, showH: false });
+  grayCache.clear(); hq.length = 0; hideAlert(); setTool('pan'); refresh(); draw();
+}
+const PDB = { kind: null, db: null, cloud: null, uid: null };
+function idbReq(r) { return new Promise((res, rej) => { r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }); }
+function idbTx(stores, mode, fn) {
+  return new Promise((res, rej) => { const tx = PDB.db.transaction(stores, mode); let out; Promise.resolve(fn(tx)).then(v => { out = v; }, rej); tx.oncomplete = () => res(out); tx.onerror = () => rej(tx.error); tx.onabort = () => rej(tx.error || new Error('abgebrochen')); });
+}
+async function storeInit() {
+  if (PDB.kind) return PDB.kind;
+  try {
+    PDB.db = await new Promise((res, rej) => {
+      const t = setTimeout(() => rej(new Error('timeout')), 4000), r = indexedDB.open('drohnen-aufmass', 1);
+      r.onupgradeneeded = () => { r.result.createObjectStore('projects', { keyPath: 'id' }); r.result.createObjectStore('files'); };
+      r.onsuccess = () => { clearTimeout(t); res(r.result); }; r.onerror = () => { clearTimeout(t); rej(r.error); }; r.onblocked = () => { clearTimeout(t); rej(new Error('blockiert')); };
+    });
+    await idbTx('files', 'readwrite', tx => { tx.objectStore('files').put(new Blob(['ok']), '__test'); tx.objectStore('files').delete('__test'); });
+    PDB.kind = 'idb';
+    try { navigator.storage && navigator.storage.persist && navigator.storage.persist(); } catch (e) { }
+    return PDB.kind;
+  } catch (e) { PDB.db = null; }
+  try {
+    if (window.claude && typeof window.claude.use === 'function') {
+      const [db, user] = await Promise.all([window.claude.use('db'), window.claude.use('user')]);
+      const uid = user ? await user.id() : null;
+      if (db && uid) { PDB.cloud = db; PDB.uid = uid; PDB.kind = 'cloud'; return PDB.kind; }
+    }
+  } catch (e) { }
+  PDB.kind = 'none'; return PDB.kind;
+}
+const cloudProj = () => PDB.cloud.doc('data/users/' + PDB.uid + '/aufmass').collection('projects');
+const cloudChunks = () => PDB.cloud.doc('data/users/' + PDB.uid + '/aufmass').collection('chunks');
+async function listProjects() {
+  const k = await storeInit();
+  if (k === 'idb') return (await idbTx('projects', 'readonly', tx => idbReq(tx.objectStore('projects').getAll()))).map(({ json, ...r }) => r).sort((a, b) => b.date - a.date);
+  if (k === 'cloud') { const q = await cloudProj().get(); return q.docs.map(d => ({ ...d.data(), id: d.id })).sort((a, b) => b.date - a.date); }
+  return [];
+}
+const fileKey = (pid, m) => `${pid}|${m.name}|${m.size}`;
+const sigOf = () => JSON.stringify([S.images.map(m => m.name + m.size), S.calibs.map(c => [c.img, c.p1, c.p2, c.on]), S.measures.map(ms => [ms.name, ms.color, ms.alpha, ms.pts.map(q => [q.i, q.u, q.v])]), barLen(), $('#pName').value]);
+let savedSig = null, saving = false;
+async function saveProject() {
+  if (!S.images.length) { toast('Erst Bilder laden, dann speichern.'); return; }
+  if (saving) return; saving = true;
+  try {
+    const k = await storeInit();
+    if (k === 'none') { toast('Der Browser-Speicher ist hier nicht verfügbar. Bitte „Als Datei sichern“ verwenden.', 7000); return; }
+    let name = $('#pName').value.trim();
+    if (!name) { name = `Aufmaß ${today()}`; $('#pName').value = name; }
+    if (!S.pid) S.pid = 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+    const json = projectJson(), sig = sigOf(), bytes = S.images.reduce((a, m) => a + m.size, 0);
+    const rec = { id: S.pid, name, date: Date.now(), n: S.images.length, nm: S.measures.length, bytes, thumb: S.images[0].thumb, photos: k === 'idb' };
+    $('#pState').textContent = 'Speichert …';
+    if (k === 'idb') {
+      const have = new Set(await idbTx('files', 'readonly', tx => idbReq(tx.objectStore('files').getAllKeys())));
+      const want = new Set(S.images.map(m => fileKey(S.pid, m)));
+      let i = 0;
+      for (const m of S.images) {
+        const key = fileKey(S.pid, m); i++;
+        if (have.has(key)) continue;
+        $('#pState').textContent = `Speichert Foto ${i}/${S.images.length} …`;
+        await idbTx('files', 'readwrite', tx => { tx.objectStore('files').put(m.file, key); });
+      }
+      await idbTx(['projects', 'files'], 'readwrite', tx => {
+        tx.objectStore('projects').put({ ...rec, json });
+        for (const key of have) if (key.startsWith(S.pid + '|') && !want.has(key)) tx.objectStore('files').delete(key);
+      });
+    } else {
+      const CH = 200000, parts = Math.ceil(json.length / CH);
+      for (let i = 0; i < parts; i++) await cloudChunks().doc(`${S.pid}-${i}`).set({ s: json.slice(i * CH, (i + 1) * CH) });
+      const old = await cloudProj().doc(S.pid).get(), oldN = old.exists ? old.data().parts || 0 : 0;
+      for (let i = parts; i < oldN; i++) await cloudChunks().doc(`${S.pid}-${i}`).delete();
+      await cloudProj().doc(S.pid).set({ ...rec, parts });
+    }
+    savedSig = sig; updatePState();
+    toast(k === 'idb' ? `„${name}“ mit ${S.images.length} Fotos im Browser gespeichert.` : `„${name}“ gespeichert (ohne Fotos: beim Öffnen werden die Fotos erneut ausgewählt).`, 5000);
+  } catch (e) {
+    console.error(e); updatePState();
+    const full = e && (e.name === 'QuotaExceededError' || e.code === 'quota_exceeded');
+    toast(full ? 'Speicher voll. Alte Projekte löschen oder „Als Datei sichern“ verwenden.' : 'Speichern fehlgeschlagen: ' + (e.message || e.code || e), 8000);
+  } finally { saving = false; }
+}
+function updatePState() {
+  const el = $('#pState'); if (!el) return;
+  if (!S.images.length) { el.textContent = ''; el.className = ''; return; }
+  const dirty = savedSig !== sigOf(); el.textContent = savedSig == null ? 'nicht gespeichert' : dirty ? 'Änderungen nicht gespeichert' : 'gespeichert'; el.className = dirty ? 'dirty' : '';
+}
+setInterval(updatePState, 2000);
+window.addEventListener('beforeunload', e => { if (S.images.length && savedSig !== sigOf()) { e.preventDefault(); e.returnValue = ''; } });
+const fmtBytes = b => b >= 1e9 ? fmt(b / 1e9, 1) + ' GB' : fmt(b / 1e6, b >= 1e8 ? 0 : 1) + ' MB';
+function pmProg(f, t) { const p = $('#pmProg'); if (f == null) { p.hidden = true; return; } p.hidden = false; p.querySelector('i').style.width = (f * 100).toFixed(1) + '%'; p.querySelector('span').textContent = t; }
+async function openProjects() {
+  $('#projM').hidden = false; $('#pmNeed').hidden = true; pmProg(null);
+  $('#pmList').innerHTML = '<li style="display:block">Lade …</li>';
+  const k = await storeInit();
+  let est = '';
+  if (k === 'idb' && navigator.storage && navigator.storage.estimate) { try { const q = await navigator.storage.estimate(); est = ` Belegt: ${fmtBytes(q.usage || 0)} von ${fmtBytes(q.quota || 0)}.`; } catch (e) { } }
+  $('#pmInfo').textContent = k === 'idb' ? 'Projekte werden mit allen Fotos in diesem Browser gespeichert.' + est
+    : k === 'cloud' ? 'Projekte werden privat in deinem Konto gespeichert, ohne Fotos. Beim Öffnen wählst du die Fotos erneut aus; sie werden über Name und Größe zugeordnet.'
+    : 'Speichern im Browser ist hier nicht möglich. Mit „Als Datei sichern“ entsteht eine ZIP-Datei mit Projekt und Fotos, die hier wieder geöffnet werden kann.';
+  let list = [];
+  try { list = await listProjects(); } catch (e) { console.error(e); }
+  $('#pmList').innerHTML = list.map(r => `<li class="${r.id === S.pid ? 'cur' : ''}"><img src="${esc(String(r.thumb || '').startsWith('data:image/') ? r.thumb : '')}" alt=""><div><b title="${esc(r.name)}">${esc(r.name)}</b><span>${new Date(r.date).toLocaleString('de-DE', { dateStyle: 'short', timeStyle: 'short' })} · ${r.n} Fotos · ${r.nm || 0} Messungen${r.photos ? ' · ' + fmtBytes(r.bytes || 0) : ''}</span></div><button class="btn sm" data-popen="${esc(r.id)}">Öffnen</button><button class="x" data-pdel="${esc(r.id)}" aria-label="Projekt löschen" title="Löschen">×</button></li>`).join('')
+    || `<li style="display:block;background:none;padding:0;color:var(--mute)">${k === 'none' ? '' : 'Noch keine gespeicherten Projekte.'}</li>`;
+}
+let pendingProject = null;
+function askPhotos(p, why) {
+  pendingProject = p;
+  $('#projM').hidden = false; $('#pmNeed').hidden = false;
+  $('#pmNeedT').textContent = `${why} Bitte die ${p.images.length} Fotos dieses Projekts auswählen (z. B. alle Fotos des Ordners markieren). Sie werden über Dateiname und Größe zugeordnet.`;
+}
+async function loadWithFiles(p, files) {
+  pmProg(0, 'Fotos werden geladen …');
+  resetAll();
+  await addFiles(files);
+  const miss = applyProject(p);
+  S.pid = p._pid || null; savedSig = p._pid ? sigOf() : null; updatePState();
+  $('#projM').hidden = true; pmProg(null);
+  toast(miss ? `Projekt geöffnet, ${miss} Foto(s) fehlen.` : `Projekt „${p.pname || $('#pName').value}“ geöffnet.`, 5000);
+}
+async function openStored(id) {
+  if (S.images.length && savedSig !== sigOf() && !confirm('Die aktuellen Änderungen sind nicht gespeichert. Trotzdem ein anderes Projekt öffnen?')) return;
+  const k = await storeInit();
+  try {
+    if (k === 'idb') {
+      const rec = await idbTx('projects', 'readonly', tx => idbReq(tx.objectStore('projects').get(id)));
+      const p = JSON.parse(rec.json); p._pid = id; p.pname = rec.name;
+      const files = [];
+      for (const pi of p.images) {
+        const b = await idbTx('files', 'readonly', tx => idbReq(tx.objectStore('files').get(`${id}|${pi.name}|${pi.size}`)));
+        if (b) files.push(b instanceof File ? b : new File([b], pi.name, { type: 'image/jpeg' }));
+      }
+      if (!files.length) { askPhotos(p, 'Die Fotos sind im Browser nicht mehr vorhanden.'); return; }
+      await loadWithFiles(p, files);
+    } else if (k === 'cloud') {
+      const meta = await cloudProj().doc(id).get(); if (!meta.exists) throw new Error('nicht gefunden');
+      const m = meta.data(); let json = '';
+      for (let i = 0; i < m.parts; i++) { const c = await cloudChunks().doc(`${id}-${i}`).get(); json += c.exists ? c.data().s : ''; }
+      const p = JSON.parse(json); p._pid = id; p.pname = m.name;
+      const have = p.images.every(pi => S.images.some(x => x.name === pi.name && x.size === pi.size));
+      if (have && S.images.length === p.images.length) { applyProject(p); S.pid = id; savedSig = sigOf(); updatePState(); $('#projM').hidden = true; toast(`Projekt „${m.name}“ geöffnet.`); }
+      else askPhotos(p, `Projekt „${m.name}“ wurde ohne Fotos gespeichert.`);
+    }
+  } catch (e) { console.error(e); toast('Projekt konnte nicht geöffnet werden: ' + (e.message || e)); pmProg(null); }
+}
+async function deleteStored(id) {
+  const k = await storeInit();
+  if (!confirm('Dieses Projekt endgültig löschen?')) return;
+  try {
+    if (k === 'idb') {
+      const keys = await idbTx('files', 'readonly', tx => idbReq(tx.objectStore('files').getAllKeys()));
+      await idbTx(['projects', 'files'], 'readwrite', tx => { tx.objectStore('projects').delete(id); for (const key of keys) if (String(key).startsWith(id + '|')) tx.objectStore('files').delete(key); });
+    } else if (k === 'cloud') {
+      const meta = await cloudProj().doc(id).get(); const n = meta.exists ? meta.data().parts || 0 : 0;
+      for (let i = 0; i < n; i++) await cloudChunks().doc(`${id}-${i}`).delete();
+      await cloudProj().doc(id).delete();
+    }
+    if (S.pid === id) { S.pid = null; savedSig = null; }
+    openProjects();
+  } catch (e) { toast('Löschen fehlgeschlagen: ' + (e.message || e)); }
+}
+async function saveAsFile() {
+  if (!S.images.length) { toast('Erst Bilder laden.'); return; }
+  const total = S.images.reduce((a, m) => a + m.size, 0);
+  if (total > 3.9e9) { toast(`Die Fotos sind zusammen ${fmtBytes(total)} groß – zu groß für eine ZIP-Datei (max. 3,9 GB). Bitte im Browser speichern.`, 8000); return; }
+  const name = $('#pName').value.trim() || `Aufmaß ${today()}`;
+  try {
+    $('#pState').textContent = 'Datei wird erstellt …';
+    const files = [{ name: 'projekt.json', blob: new Blob([projectJson()], { type: 'application/json' }) }, ...S.images.map(m => ({ name: 'fotos/' + m.name, blob: m.file }))];
+    const zip = await makeZip(files, (i, n) => { $('#pState').textContent = `Datei: Foto ${i}/${n} …`; });
+    await download(`${safeName(name) || 'aufmass'}_${stamp()}_projekt.zip`, zip, 'application/zip');
+  } catch (e) { console.error(e); toast('Datei konnte nicht erstellt werden: ' + (e.message || e)); }
+  updatePState();
+}
+async function readZip(file) {
+  const tail = new DataView(await file.slice(Math.max(0, file.size - 65558)).arrayBuffer());
+  let e = -1; for (let i = tail.byteLength - 22; i >= 0; i--) if (tail.getUint32(i, true) === 0x06054b50) { e = i; break; }
+  if (e < 0) throw new Error('keine gültige ZIP-Datei');
+  const n = tail.getUint16(e + 10, true), cdSize = tail.getUint32(e + 12, true), cdOff = tail.getUint32(e + 16, true);
+  const cd = new DataView(await file.slice(cdOff, cdOff + cdSize).arrayBuffer()), dec = new TextDecoder(), out = [];
+  for (let i = 0, p = 0; i < n; i++) {
+    if (cd.getUint32(p, true) !== 0x02014b50) throw new Error('ZIP-Verzeichnis beschädigt');
+    const method = cd.getUint16(p + 10, true), csize = cd.getUint32(p + 20, true), nl = cd.getUint16(p + 28, true), el = cd.getUint16(p + 30, true), cl = cd.getUint16(p + 32, true), lho = cd.getUint32(p + 42, true);
+    const name = dec.decode(new Uint8Array(cd.buffer, p + 46, nl)); p += 46 + nl + el + cl;
+    if (name.endsWith('/')) continue;
+    const lh = new DataView(await file.slice(lho, lho + 30).arrayBuffer()), ds = lho + 30 + lh.getUint16(26, true) + lh.getUint16(28, true);
+    let blob = file.slice(ds, ds + csize);
+    if (method === 8) { if (typeof DecompressionStream !== 'function') throw new Error('gepackte ZIP-Dateien werden von diesem Browser nicht unterstützt'); blob = await new Response(blob.stream().pipeThrough(new DecompressionStream('deflate-raw'))).blob(); }
+    else if (method !== 0) throw new Error('ZIP-Kompression nicht unterstützt');
+    out.push({ name, blob });
+  }
+  return out;
+}
 $('#pLoad').onchange = async e => {
   const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  if (S.images.length && savedSig !== sigOf() && !confirm('Die aktuellen Änderungen sind nicht gespeichert. Trotzdem die Projektdatei öffnen?')) return;
   try {
-    const p = JSON.parse(await f.text()); if (p.app !== 'drohnen-aufmass') throw new Error('keine Projektdatei');
-    const map = new Map(); let miss = 0;
-    for (const pi of p.images) { const m = S.images.find(x => x.name === pi.name && x.size === pi.size); if (m) { map.set(pi.id, m.id); m.Ts = pi.Ts; m.mr = pi.mr; m.scanned = true; } else miss++; }
-    if (miss === p.images.length) { toast('Bitte zuerst dieselben Bilder hochladen, dann das Projekt laden.'); return; }
-    $('#barLen').value = p.barLen || ''; $('#barColor').value = p.color || 'auto'; $('#barCustom').value = p.custom || '#ff6a00';
-    S.origin = p.origin || S.origin; S.kAlt = p.kAlt || 1;
-    const mp = x => map.get(x);
-    S.pairs = p.pairs.filter(q => mp(q.a) && mp(q.b)).map(q => ({ ...q, a: mp(q.a), b: mp(q.b) }));
-    S.calibs = p.calibs.filter(c => mp(c.img)).map(c => ({ ...c, img: mp(c.img), id: S.nid++ }));
-    S.measures = p.measures.map(ms => ({ ...ms, id: S.nid++, pts: ms.pts.filter(q => mp(q.i)).map(q => ({ ...q, i: mp(q.i) })) })).filter(ms => ms.pts.length);
-    S.scanKey = `${$('#barColor').value}|${$('#barCustom').value}|${barLen()}`;
-    placeInitial(); applyT(); terrainModel(); applyHeightCorr(S.hpts || []); pairResiduals(); components2(); applyT(); fitView(); refresh();
-    queueHeights(allPts().filter(q => !Number.isFinite(q.h)));
-    toast(miss ? `Projekt geladen, ${miss} Bild(er) fehlen.` : 'Projekt geladen.');
-  } catch (err) { toast('Projekt konnte nicht geladen werden: ' + err.message); }
+    $('#projM').hidden = false; pmProg(0, 'Datei wird gelesen …');
+    if (/\.zip$/i.test(f.name) || f.type === 'application/zip') {
+      const ents = await readZip(f), pj = ents.find(x => /(^|\/)projekt\.json$/i.test(x.name));
+      if (!pj) throw new Error('keine projekt.json in der ZIP-Datei');
+      const p = JSON.parse(await pj.blob.text()); if (p.app !== 'drohnen-aufmass') throw new Error('keine Projektdatei');
+      const files = ents.filter(x => /\.jpe?g$/i.test(x.name)).map(x => new File([x.blob], x.name.split('/').pop(), { type: 'image/jpeg' }));
+      if (!files.length) { askPhotos(p, 'Die ZIP-Datei enthält keine Fotos.'); pmProg(null); return; }
+      await loadWithFiles(p, files);
+    } else {
+      const p = JSON.parse(await f.text()); if (p.app !== 'drohnen-aufmass') throw new Error('keine Projektdatei');
+      pmProg(null);
+      const have = p.images.every(pi => S.images.some(x => x.name === pi.name && x.size === pi.size));
+      if (have) { applyProject(p); S.pid = null; savedSig = null; $('#projM').hidden = true; toast('Projekt geöffnet.'); }
+      else askPhotos(p, 'Die Projektdatei enthält keine Fotos.');
+    }
+  } catch (err) { pmProg(null); toast('Projekt konnte nicht geöffnet werden: ' + (err.message || err), 7000); }
 };
+$('#pPhotos').onchange = async e => {
+  const files = [...e.target.files]; e.target.value = ''; if (!files.length || !pendingProject) return;
+  const p = pendingProject, ok = files.filter(f => p.images.some(pi => pi.name === f.name && pi.size === f.size));
+  if (!ok.length) { toast('Keines der ausgewählten Fotos gehört zu diesem Projekt (Dateiname und Größe müssen übereinstimmen).', 7000); return; }
+  pendingProject = null; $('#pmNeed').hidden = true;
+  try { await loadWithFiles(p, ok); } catch (err) { pmProg(null); toast('Projekt konnte nicht geöffnet werden: ' + (err.message || err), 7000); }
+};
+$('#pSave').onclick = saveProject;
+$('#pOpen').onclick = openProjects;
+$('#pFile').onclick = saveAsFile;
+$('#pmNew').onclick = () => {
+  if (S.images.length && savedSig !== sigOf() && !confirm('Die aktuellen Änderungen sind nicht gespeichert. Trotzdem ein neues Projekt beginnen?')) return;
+  resetAll(); S.pid = null; savedSig = null; $('#pName').value = ''; $('#projM').hidden = true; updatePState();
+};
+$('#pmX').onclick = () => { $('#projM').hidden = true; pendingProject = null; };
+$('#pmList').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.popen) openStored(b.dataset.popen); else if (b.dataset.pdel) deleteStored(b.dataset.pdel); });
+$('#pName').addEventListener('change', () => { try { localStorage.setItem('da-title', $('#pName').value); } catch (e) { } });
 
 // ---------- Start
 try { const l = localStorage.getItem('da-len'); if (l) $('#barLen').value = l; const c = localStorage.getItem('da-col'); if (c) { $('#barColor').value = c; $('#barCustom').hidden = c !== 'custom'; } } catch (e) { }
