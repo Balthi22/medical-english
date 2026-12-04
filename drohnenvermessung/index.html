@@ -114,6 +114,11 @@ button,input,select{font:inherit;color:inherit}
 .hleg span{display:flex;justify-content:space-between;width:180px}
 #coord{background:rgba(18,23,27,.8);padding:6px 10px;border-radius:8px;font-variant-numeric:tabular-nums;text-align:right}
 #coord:empty,.sbar:empty{display:none}
+.rotc{background:rgba(18,23,27,.8);padding:5px 10px;border-radius:8px;display:flex;align-items:center;gap:8px;pointer-events:auto}
+.rotc input[type=range]{width:150px;accent-color:var(--acc)}
+.rotc input[type=number]{width:54px;background:#222a30;color:#fff;border:1px solid #3a444c;border-radius:6px;padding:3px 4px;font:inherit;text-align:right}
+.rotc[hidden]{display:none}
+#bNorth{touch-action:none}
 .empty[hidden]{display:none}
 .empty{position:absolute;inset:0;display:grid;place-items:center;padding:30px;color:#dfe5e9;text-align:center;z-index:1}
 .empty>div{max-width:560px;display:grid;gap:14px;justify-items:center}
@@ -196,6 +201,9 @@ input[type=range]{width:100%;accent-color:var(--acc)}
       <button data-tool="calib" aria-pressed="false" title="Maßstab einzeichnen (M)"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="9" width="20" height="6" rx="1"/><path d="M6 9v3M10 9v3M14 9v3M18 9v3"/></svg><span>Maßstab einzeichnen (M)</span></button>
     </div>
     <div class="vtools">
+      <button id="bRotL" title="Ansicht 90° nach links drehen (Umschalt+R) – fein: Umschalt + Mausrad"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4v5h5"/><path d="M4.6 9A8 8 0 1112 20"/></svg></button>
+      <button id="bRotR" title="Ansicht 90° nach rechts drehen (R) – fein: Umschalt + Mausrad"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 4v5h-5"/><path d="M19.4 9A8 8 0 1012 20"/></svg></button>
+      <button id="bNorth" title="Nordpfeil: ziehen zum freien Drehen, klicken für Norden oben"><svg width="20" height="20" viewBox="0 0 24 24"><g id="northG"><path d="M12 3l4 9h-8z" fill="#ef5a12"/><path d="M12 21l-4-9h8z" fill="currentColor" opacity=".55"/></g></svg></button>
       <button id="bFit" title="Alles zeigen"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
       <button id="bSeam" aria-pressed="true" title="Nahtlinien (beste Bildmitte)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3h18v18H3zM12 3l-3 9 3 9"/></svg></button>
       <button id="bExp" title="Exportieren (Lageplan, Fotos, Bericht, Werte)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12M7 10l5 5 5-5M4 17v3h16v-3"/></svg></button>
@@ -204,7 +212,7 @@ input[type=range]{width:100%;accent-color:var(--acc)}
       <button id="bOut" aria-pressed="false" title="Bildumrisse"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="12" height="10"/><rect x="9" y="9" width="12" height="10"/></svg></button>
     </div>
     <div class="hintbar" id="hint"></div>
-    <div class="hud"><div style="display:grid;gap:8px;justify-items:start"><div class="hleg" id="hleg" hidden></div><div class="sbar" id="sbar"></div></div><div id="coord"></div></div>
+    <div class="hud"><div style="display:grid;gap:8px;justify-items:start"><div class="hleg" id="hleg" hidden></div><div class="sbar" id="sbar"></div><div class="rotc" id="rotc" hidden title="Ansicht frei drehen (0–359°, im Uhrzeigersinn). Auch: Umschalt + Mausrad, Nordpfeil ziehen, zwei Finger"><span>Drehung</span><input type="range" id="rotR" min="0" max="359" step="1" value="0" aria-label="Drehung der Ansicht in Grad"><input type="number" id="rotN" min="0" max="359" step="1" value="0" aria-label="Drehung in Grad">°</div></div><div id="coord"></div></div>
     <div class="empty" id="empty"><div>
       <svg viewBox="0 0 520 250" aria-hidden="true">
         <defs><pattern id="gr" width="26" height="26" patternUnits="userSpaceOnUse"><path d="M26 0H0V26" fill="none" stroke="#2c353c" stroke-width="1"/></pattern></defs>
@@ -789,29 +797,31 @@ function computeFeatures(m) {
   m.desc = new Uint8Array(m.nkp * 32); des.forEach((d, i) => m.desc.set(d, i * 32));
   m.mr = mr;
 }
-function matchPair(A, B) {
-  const cv = window.cv;
+function matchPair(A, B, guide) {
+  // guide: { TA, TB, R } – geführte Zuordnung: gesucht wird nur in der Nähe der vorhergesagten Lage (robust bei sich wiederholenden Mustern)
   if (A.nkp < 10 || B.nkp < 10) return null;
-  const dA = cv.matFromArray(A.nkp, 32, cv.CV_8U, A.desc), dB = cv.matFromArray(B.nkp, 32, cv.CV_8U, B.desc);
-  const bf = new cv.BFMatcher(cv.NORM_HAMMING, false), mv = new cv.DMatchVectorVector();
-  bf.knnMatch(dA, dB, mv, 2);
-  const P = [], Q = [];
-  for (let i = 0; i < mv.size(); i++) {
-    const mm = mv.get(i);
-    if (mm.size() >= 2) { const m0 = mm.get(0), m1 = mm.get(1); if (m0.distance < 0.8 * m1.distance) { P.push(A.kp[2 * m0.queryIdx], A.kp[2 * m0.queryIdx + 1]); Q.push(B.kp[2 * m0.trainIdx], B.kp[2 * m0.trainIdx + 1]); } }
-    mm.delete();
-  }
-  dA.delete(); dB.delete(); bf.delete(); mv.delete();
+  const { P, Q, amb } = guide ? guidedMatches(A, B, guide) : knnMatches(A, B);
   const thr = 3.2 / Math.min(A.mr, B.mr);
   const r = ransacSim(P, Q, thr);
-  if (!r || r.inl.length < 15) return null;
-  // Plausibilität gegen GPS / EXIF-Maßstab
-  const sc = Math.hypot(r.sr, r.si), exp = gsdOf(A) / gsdOf(B);
-  if (A.gsdOk && B.gsdOk && (sc / exp < 0.7 || sc / exp > 1.43)) return null;
-  if (A.hasGps && B.hasGps) {
-    const cx = A.W / 2, cy = A.H / 2, px = r.sr * cx - r.si * cy + r.tx - B.W / 2, py = r.si * cx + r.sr * cy + r.ty - B.H / 2;
-    const dEst = Math.hypot(px, py) * gsdOf(B), dG = Math.hypot(A.T0.tx - B.T0.tx, A.T0.ty - B.T0.ty);
-    if (Math.abs(dEst - dG) > 20) return null;
+  if (!r || r.inl.length < (guide ? 12 : 15)) return null;
+  const sc = Math.hypot(r.sr, r.si);
+  if (guide) {
+    // Ergebnis muss zur Vorhersage passen (Bildmitte von A in B)
+    const pc = toI(B, ...toW(A, A.W / 2, A.H / 2, guide.TA), guide.TB), cx = A.W / 2, cy = A.H / 2;
+    const ex = r.sr * cx - r.si * cy + r.tx - pc[0], ey = r.si * cx + r.sr * cy + r.ty - pc[1];
+    if (Math.hypot(ex, ey) * gsdOf(B) > guide.R) return null;
+    const ps = Math.hypot(guide.TA.a, guide.TA.b) / Math.hypot(guide.TB.a, guide.TB.b);
+    if (sc / ps < 0.8 || sc / ps > 1.25) return null;
+  } else {
+    // Plausibilität gegen GPS / EXIF-Maßstab / Flugrichtung
+    const exp = gsdOf(A) / gsdOf(B);
+    if (A.gsdOk && B.gsdOk && (sc / exp < 0.7 || sc / exp > 1.43)) return null;
+    if (A.yawOk && B.yawOk) { const rot = Math.atan2(r.si, r.sr), dy = Math.atan2(A.T0.b, A.T0.a) - Math.atan2(B.T0.b, B.T0.a); if (Math.abs(wrapA(rot - dy)) > 25 * Math.PI / 180) return null; }
+    if (A.hasGps && B.hasGps) {
+      const cx = A.W / 2, cy = A.H / 2, px = r.sr * cx - r.si * cy + r.tx - B.W / 2, py = r.si * cx + r.sr * cy + r.ty - B.H / 2;
+      const dEst = Math.hypot(px, py) * gsdOf(B), dG = Math.hypot(A.T0.tx - B.T0.tx, A.T0.ty - B.T0.ty);
+      if (Math.abs(dEst - dG) > 20) return null;
+    }
   }
   // gleichmäßig verteilte Verknüpfungspunkte auswählen
   const cell = new Map(), Pi = [], Qi = [];
@@ -823,12 +833,61 @@ function matchPair(A, B) {
   if (eb > 0.08 * Math.hypot(B.W, B.H)) {
     const inl = new Set(r.inl), dx = ex / eb, dy = ey / eb;
     for (let k = 0; k < P.length / 2; k++) {
-      if (inl.has(k)) continue;
+      if (inl.has(k) || (amb && amb[k])) continue; // Höhenpunkte nur aus eindeutigen Zuordnungen (Wiederholmuster täuschen sonst Höhen vor)
       const x = r.sr * P[2 * k] - r.si * P[2 * k + 1] + r.tx - Q[2 * k], y = r.si * P[2 * k] + r.sr * P[2 * k + 1] + r.ty - Q[2 * k + 1];
       if (Math.abs(x * dy - y * dx) < thr * 0.6 && Math.abs(x * dx + y * dy) < 0.3 * eb) take(k, 'g');
     }
   }
-  return { a: A.id, b: B.id, P: Pi, Q: Qi, np, n: r.inl.length };
+  return { a: A.id, b: B.id, P: Pi, Q: Qi, np, n: r.inl.length, guided: !!guide };
+}
+function knnMatches(A, B) {
+  const cv = window.cv;
+  const dA = cv.matFromArray(A.nkp, 32, cv.CV_8U, A.desc), dB = cv.matFromArray(B.nkp, 32, cv.CV_8U, B.desc);
+  const bf = new cv.BFMatcher(cv.NORM_HAMMING, false), mv = new cv.DMatchVectorVector();
+  bf.knnMatch(dA, dB, mv, 2);
+  const P = [], Q = [];
+  for (let i = 0; i < mv.size(); i++) {
+    const mm = mv.get(i);
+    if (mm.size() >= 2) { const m0 = mm.get(0), m1 = mm.get(1); if (m0.distance < 0.8 * m1.distance) { P.push(A.kp[2 * m0.queryIdx], A.kp[2 * m0.queryIdx + 1]); Q.push(B.kp[2 * m0.trainIdx], B.kp[2 * m0.trainIdx + 1]); } }
+    mm.delete();
+  }
+  dA.delete(); dB.delete(); bf.delete(); mv.delete();
+  return { P, Q };
+}
+const popc = x => { x -= (x >>> 1) & 0x55555555; x = (x & 0x33333333) + ((x >>> 2) & 0x33333333); return (((x + (x >>> 4)) & 0x0F0F0F0F) * 0x01010101) >>> 24; };
+function kpGrid(B, cs) {
+  if (B.kgrid && B.kgrid.cs === cs) return B.kgrid;
+  const nx = Math.ceil(B.W / cs) + 1, ny = Math.ceil(B.H / cs) + 1, cnt = new Int32Array(nx * ny + 1);
+  const cellOf = k => Math.min(ny - 1, Math.max(0, Math.floor(B.kp[2 * k + 1] / cs))) * nx + Math.min(nx - 1, Math.max(0, Math.floor(B.kp[2 * k] / cs)));
+  for (let k = 0; k < B.nkp; k++) cnt[cellOf(k) + 1]++;
+  for (let c = 0; c < nx * ny; c++) cnt[c + 1] += cnt[c];
+  const fill = cnt.slice(0, nx * ny), idx = new Int32Array(B.nkp);
+  for (let k = 0; k < B.nkp; k++) idx[fill[cellOf(k)]++] = k;
+  return (B.kgrid = { cs, nx, ny, start: cnt, idx });
+}
+function guidedMatches(A, B, { TA, TB, R }) {
+  const da = A.d32 || (A.d32 = new Uint32Array(A.desc.buffer, A.desc.byteOffset, A.nkp * 8)), db = B.d32 || (B.d32 = new Uint32Array(B.desc.buffer, B.desc.byteOffset, B.nkp * 8));
+  const Rp = R / gsdOf(B), cs = Math.max(64, Math.round(Rp / 64) * 64 || 64), G = kpGrid(B, cs), R2 = Rp * Rp;
+  // Abbildung A-Pixel → B-Pixel (Ähnlichkeit) aus den Weltlagen
+  const o = toI(B, ...toW(A, 0, 0, TA), TB), ux = toI(B, ...toW(A, 1000, 0, TA), TB), sr = (ux[0] - o[0]) / 1000, si = (ux[1] - o[1]) / 1000;
+  const P = [], Q = [], amb = [];
+  for (let i = 0; i < A.nkp; i++) {
+    const u = A.kp[2 * i], v = A.kp[2 * i + 1], qx = sr * u - si * v + o[0], qy = si * u + sr * v + o[1];
+    if (qx < -Rp || qy < -Rp || qx > B.W + Rp || qy > B.H + Rp) continue;
+    const cx0 = Math.max(0, Math.floor((qx - Rp) / cs)), cx1 = Math.min(G.nx - 1, Math.floor((qx + Rp) / cs)), cy0 = Math.max(0, Math.floor((qy - Rp) / cs)), cy1 = Math.min(G.ny - 1, Math.floor((qy + Rp) / cs));
+    let d1 = 999, d2 = 999, bj = -1; const ia = i * 8;
+    for (let cy = cy0; cy <= cy1; cy++) for (let cx = cx0; cx <= cx1; cx++) {
+      const c = cy * G.nx + cx;
+      for (let t = G.start[c]; t < G.start[c + 1]; t++) {
+        const j = G.idx[t], dx = B.kp[2 * j] - qx, dy = B.kp[2 * j + 1] - qy; if (dx * dx + dy * dy > R2) continue;
+        const jb = j * 8; let d = 0;
+        for (let w = 0; w < 8 && d < d2; w++) d += popc(da[ia + w] ^ db[jb + w]);
+        if (d < d1) { d2 = d1; d1 = d; bj = j; } else if (d < d2) d2 = d;
+      }
+    }
+    if (bj >= 0 && d1 <= 64 && (d1 < 0.9 * d2 || d1 <= 32)) { P.push(u, v); Q.push(B.kp[2 * bj], B.kp[2 * bj + 1]); amb.push(d1 >= 0.75 * d2); }
+  }
+  return { P, Q, amb };
 }
 function fitSim(P, Q, idx) {
   let n = idx.length, mx = 0, my = 0, nx = 0, ny = 0;
@@ -880,7 +939,7 @@ function solve(hg = S.hg) {
   const hAtG = (x, y) => { const fx = clamp((x - hg.x0) / hg.cs, 0, hg.nx - 1.001), fy = clamp((y - hg.y0) / hg.cs, 0, hg.ny - 1.001), ix = fx | 0, iy = fy | 0, ax = fx - ix, ay = fy - iy, n0 = iy * hg.nx + ix; return [[n0, n0 + 1, n0 + hg.nx, n0 + hg.nx + 1], [(1 - ax) * (1 - ay), ax * (1 - ay), (1 - ax) * ay, ax * ay]]; };
   const hval = (x, y) => { const [ns, ws] = hAtG(x, y); return ns.reduce((s, n, q) => s + hn[n] * ws[q], 0); };
   let cur = ims.map(m => ({ ...m.T0 }));
-  const rw = new Map();
+  const rw = new Map(); for (const pr of S.pairs) pr.fit = null;
   for (let it = 0; it < (G ? 6 : 4); it++) {
     const M = 4 * N + G, A = new Float64Array(M * M), B = new Float64Array(M);
     const add = (ix, cf, y, w) => { for (let p = 0; p < ix.length; p++) { const wp = w * cf[p]; B[ix[p]] += wp * y; for (let q = 0; q < ix.length; q++) A[ix[p] * M + ix[q]] += wp * cf[q]; } };
@@ -889,7 +948,8 @@ function solve(hg = S.hg) {
       if (pr.off) continue;
       const i = idx.get(pr.a), j = idx.get(pr.b); if (i == null || j == null) continue;
       const Ai = ims[i], Bj = ims[j];
-      const g = (Math.hypot(cur[i].a, cur[i].b) + Math.hypot(cur[j].a, cur[j].b)) / 2 / NORM;
+      // Gewicht aus dem Startmaßstab (nicht aus der laufenden Lösung: sonst kann sich ein schrumpfender Maßstab selbst verstärken)
+      const g = (Math.hypot(Ai.T0.a, Ai.T0.b) + Math.hypot(Bj.T0.a, Bj.T0.b)) / 2 / NORM;
       const sp = 0.9 / Math.min(Ai.mr || 0.2, Bj.mr || 0.2) * g, w = 1 / (sp * sp);
       const Hi = G ? camH(Ai, cur[i]) : NaN, Hj = G ? camH(Bj, cur[j]) : NaN, useH = Hi > 0 && Hj > 0;
       const { P, Q, n, use } = useH ? { P: pr.P, Q: pr.Q, n: pr.P.length / 2, use: null } : tiesOf(pr);
@@ -944,9 +1004,12 @@ function solve(hg = S.hg) {
       add([4 * k, 4 * k + 1], [cc.a / sc, cc.b / sc], sb, 1 / sd ** 2);
     }
     const x = cholSolve(A, B, M);
+    if (!x.every(Number.isFinite)) break;
     cur = ims.map((m, k) => ({ a: x[4 * k], b: x[4 * k + 1], tx: x[4 * k + 2], ty: x[4 * k + 3] }));
     for (let n0 = 0; n0 < G; n0++) hn[n0] = x[4 * N + n0];
   }
+  // Anteil der Verknüpfungspunkte, die zur Lösung passen (grobe Fehlverknüpfung: kaum einer)
+  for (const [pr, wr] of rw) { const np = Math.min(pr.np ?? wr.length, wr.length); let c = 0; for (let k = 0; k < np; k++) if (wr[k] > 0) c++; pr.fit = np ? c / np : 1; }
   if (G) { hg.h = hn; for (const c of cals) { const k = idx.get(c.img), m = ims[k]; [c.h1, c.h2] = [c.p1, c.p2].map((p, e) => hval(...toW(m, p[0], p[1], cur[k])) + ((e ? c.dh2 : c.dh1) || 0)); } }
   // Block für Block exakt auf die Maßstäbe zurückführen: die lineare Ausgleichung zieht den Maßstab
   // bei verrauschten Verknüpfungspunkten systematisch leicht zusammen (Gleichungen sind bei Maßstab 0 trivial erfüllt).
@@ -975,6 +1038,34 @@ function pairResiduals() {
     const t = tiesOf(pr);
     for (let k = 0; k < Math.min(t.n, pr.np ?? t.n); k++) { if (t.use && !t.use[k]) continue; const p = toW(A, t.P[2 * k], t.P[2 * k + 1], A.Ts), q = toW(B, t.Q[2 * k], t.Q[2 * k + 1], B.Ts); s += (p[0] - q[0]) ** 2 + (p[1] - q[1]) ** 2; n++; }
     pr.rms = n ? Math.sqrt(s / n) : NaN;
+  }
+}
+// Bildpaar ist einzige Verbindung zwischen zwei Teilen des Bildverbunds?
+// Suchradius (m) für die geführte Zuordnung aus GPS-Genauigkeit und Richtungsunsicherheit
+function gpsGate(A, B) { return 3 * Math.hypot(A.sigGps || SIG_GPS, B.sigGps || SIG_GPS) + 0.05 * (gsdOf(A) * Math.hypot(A.W, A.H) + gsdOf(B) * Math.hypot(B.W, B.H)) + 1; }
+function isBridge(p) {
+  const par = new Map(S.images.map(m => [m.id, m.id]));
+  const f = x => { while (par.get(x) !== x) { par.set(x, par.get(par.get(x))); x = par.get(x); } return x; };
+  for (const q of S.pairs) if (!q.off && q !== p && par.has(q.a) && par.has(q.b)) par.set(f(q.a), f(q.b));
+  return f(p.a) !== f(p.b);
+}
+// Grobe Fehlverknüpfungen schrittweise entfernen (schlechtestes Paar zuerst). Die ebene Lösung enthält noch die
+// Geländeparallaxe (bei Hügeln leicht über einen Meter), daher hier nur deutliche Ausreißer; feinere Fehler fängt die
+// robuste Gewichtung der Geländeausgleichung ab. Einzige Verbindungen bleiben erhalten, solange sie nicht grob falsch sind.
+function pruneBlunders() {
+  for (let round = 0; round < 80; round++) {
+    solve(null); pairResiduals();
+    const act = S.pairs.filter(p => !p.off && Number.isFinite(p.rms));
+    if (act.length < 2) return;
+    const thr = Math.max(1.5, 8 * median(act.map(p => p.rms)));
+    const cand = act.filter(p => p.rms > thr).sort((a, b) => b.rms - a.rms);
+    let n = 0;
+    for (const p of cand) {
+      if (p.rms < 0.6 * cand[0].rms && n) break;
+      if (isBridge(p) && p.rms < 3 * thr) continue;
+      p.off = true; n++;
+    }
+    if (!n) return;
   }
 }
 function components2() {
@@ -1114,6 +1205,9 @@ async function terrainSolve() {
   const hg = makeHGrid(); if (!hg) return;
   const planar = S.images.map(m => ({ ...m.Ts })), rel0 = scaleRel(); S.terrainBad = false;
   S.hg = hg; solve(); pairResiduals(); applyT();
+  // Paare, deren Punkte auch mit Geländemodell kaum passen, sind Fehlverknüpfungen
+  const bl = S.pairs.filter(p => !p.off && p.fit != null && p.fit < 0.3 && !isBridge(p));
+  if (bl.length) { bl.forEach(p => p.off = true); solve(); pairResiduals(); applyT(); }
   // Höhe beider Maßstabsenden genau per Stereo-Korrelation (schon wenige cm Neigung verändern die Länge am Bildrand merklich)
   terrainModel();
   const cs0 = S.calibs.filter(c => c.on && imgById(c.img));
@@ -1261,14 +1355,38 @@ async function evaluate() {
         cand.push([A, B]);
       }
       k = 0;
-      for (const [A, B] of cand) { k++; if (k % 2 === 0 || k === cand.length) { setProg(0.6 + 0.35 * k / cand.length, `Verknüpfe Bildpaare ${k}/${cand.length}`); await tick(); } const p = matchPair(A, B); if (p) S.pairs.push(p); }
+      for (const [A, B] of cand) {
+        k++; if (k % 2 === 0 || k === cand.length) { setProg(0.6 + 0.3 * k / cand.length, `Verknüpfe Bildpaare ${k}/${cand.length}`); await tick(); }
+        // zuerst geführt (Suche nur nahe der GPS-Lage), sonst frei über das ganze Bild
+        let p = A.hasGps && B.hasGps && A.yawOk && B.yawOk ? matchPair(A, B, { TA: A.T0, TB: B.T0, R: gpsGate(A, B) }) : null;
+        if (!p || p.n < 25) { const q = matchPair(A, B); if (q && (!p || q.n > p.n)) p = q; }
+        if (p) S.pairs.push(p);
+      }
     }
-    setProg(0.97, 'Ausgleichsrechnung …'); await tick();
     S.hg = null; for (const c of S.calibs) c.h1 = c.h2 = 0; for (const pr of S.pairs) pr.Pc = pr.Qc = pr.use = null;
-    solve(); pairResiduals();
-    const bad = S.pairs.filter(p => p.rms > 0.4);
-    if (bad.length) { bad.forEach(p => p.off = true); solve(); pairResiduals(); }
-    components2(); applyT();
+    setProg(0.9, 'Ausgleichsrechnung …'); await tick();
+    pruneBlunders(); components2();
+    if (cvOk && S.images.length > 2) {
+      // zweiter Durchgang: überlappende Bilder ohne (gültige) Verknüpfung gezielt an der berechneten Lage verknüpfen
+      const byKey = new Map(S.pairs.map(p => [p.a + ',' + p.b, p])), todo = [];
+      for (let i = 0; i < S.images.length; i++) for (let j = i + 1; j < S.images.length; j++) {
+        const A = S.images[i], B = S.images[j], old = byKey.get(A.id + ',' + B.id);
+        if (old && !old.off) continue;
+        const same = S.comp[A.id] === S.comp[B.id], TA = A.Ts || A.T0, TB = B.Ts || B.T0;
+        if (!same && !(A.hasGps && B.hasGps)) continue;
+        const c = toI(B, ...toW(A, A.W / 2, A.H / 2, TA), TB), sh = Math.min(1, Math.max(0.5, Math.hypot(TA.a, TA.b) / Math.hypot(TB.a, TB.b)));
+        if (1 - Math.abs(c[0] - B.W / 2) / (B.W * sh) < 0.12 || 1 - Math.abs(c[1] - B.H / 2) / (B.H * sh) < 0.12) continue;
+        todo.push({ A, B, old, g: { TA, TB, R: same ? 2.5 : gpsGate(A, B) } });
+      }
+      k = 0;
+      for (const t of todo) {
+        k++; if (k % 2 === 0 || k === todo.length) { setProg(0.9 + 0.06 * k / todo.length, `Prüfe weitere Überlappungen ${k}/${todo.length}`); await tick(); }
+        const p = matchPair(t.A, t.B, t.g); if (!p) continue;
+        if (t.old) S.pairs[S.pairs.indexOf(t.old)] = p; else S.pairs.push(p);
+      }
+      if (todo.length) { pruneBlunders(); components2(); }
+    }
+    applyT();
     await terrainSolve(); applyT();
     queueHeights(allPts(), true);
     const nb = S.calibs.filter(c => c.on).length;
@@ -1462,6 +1580,7 @@ function drawMeasure(ms, sel, draft) {
 }
 function updateHud() {
   const sb = $('#sbar');
+  $('#rotc').hidden = !S.images.length;
   if (!S.images.length) { sb.innerHTML = ''; return; }
   const target = 110 / S.view.z, p = 10 ** Math.floor(Math.log10(target)), n = [5, 2, 1].map(k => k * p).find(v => v <= target) || p;
   sb.innerHTML = `<i style="width:${(n * S.view.z).toFixed(1)}px"></i>${n >= 1 ? fmt(n, 0) + ' m' : fmt(n * 100, 0) + ' cm'}`;
@@ -1470,15 +1589,48 @@ function resize() {
   const r = $('#stage').getBoundingClientRect(); dpr = window.devicePixelRatio || 1; CW = r.width; CH = r.height;
   cvs.width = Math.round(CW * dpr); cvs.height = Math.round(CH * dpr); draw();
 }
+// Ausdehnung von Weltpunkten in der gedrehten Ansicht; Mitte zurück in Weltkoordinaten
+function rotBounds(all, r) {
+  const c = Math.cos(r), s = Math.sin(r);
+  let x0 = 1e18, y0 = 1e18, x1 = -1e18, y1 = -1e18;
+  for (const p of all) { const x = c * p[0] - s * p[1], y = s * p[0] + c * p[1]; x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y); }
+  const mx = (x0 + x1) / 2, my = (y0 + y1) / 2;
+  return { ex: x1 - x0, ey: y1 - y0, cx: c * mx + s * my, cy: -s * mx + c * my };
+}
 function fitView(pts) {
   const all = pts || S.images.flatMap(m => m.fp || []);
   if (!all.length) return;
-  let x0 = 1e18, y0 = 1e18, x1 = -1e18, y1 = -1e18;
-  for (const p of all) { x0 = Math.min(x0, p[0]); y0 = Math.min(y0, p[1]); x1 = Math.max(x1, p[0]); y1 = Math.max(y1, p[1]); }
-  S.view.cx = (x0 + x1) / 2; S.view.cy = (y0 + y1) / 2;
-  S.view.z = Math.min(CW / Math.max(1, (x1 - x0) * 1.15), CH / Math.max(1, (y1 - y0) * 1.15));
+  const b = rotBounds(all, S.view.rot || 0);
+  S.view.cx = b.cx; S.view.cy = b.cy;
+  S.view.z = Math.min(CW / Math.max(1, b.ex * 1.15), CH / Math.max(1, b.ey * 1.15));
   draw();
 }
+// Ansicht so verschieben, dass der Weltpunkt w an der Bildschirmstelle (sx, sy) liegt
+function viewAt(w, sx, sy) { const v = S.view, r = v.rot || 0, c = Math.cos(r), s = Math.sin(r), dx = (sx - CW / 2) / v.z, dy = (sy - CH / 2) / v.z; v.cx = w[0] - (c * dx + s * dy); v.cy = w[1] - (-s * dx + c * dy); }
+function setRot(r, sx = CW / 2, sy = CH / 2) {
+  const w = s2w(sx, sy); r = wrapA(r); if (Math.abs(r) < 1e-6) r = 0;
+  S.view.rot = r; viewAt(w, sx, sy); updateNorth(); draw();
+}
+function updateNorth() {
+  const r = S.view.rot || 0, deg = Math.round(((r * 180 / Math.PI) % 360 + 360) % 360) % 360;
+  $('#northG').setAttribute('transform', `rotate(${(r * 180 / Math.PI).toFixed(2)} 12 12)`);
+  $('#bNorth').setAttribute('aria-label', `Ansicht ${deg}° gedreht – ziehen zum Drehen, klicken für Norden oben`);
+  $('#rotR').value = deg; if (document.activeElement !== $('#rotN')) $('#rotN').value = deg;
+}
+$('#rotR').oninput = e => setRot(+e.target.value * Math.PI / 180);
+$('#rotN').onchange = e => { const v = parseFloat(String(e.target.value).replace(',', '.')); if (Number.isFinite(v)) setRot(v * Math.PI / 180); e.target.value = Math.round(((v % 360) + 360) % 360) || 0; };
+// Nordpfeil ziehen: Ansicht folgt dem Zeiger (frei um 360°)
+{
+  let nd = null;
+  const ang = e => { const r = $('#bNorth').getBoundingClientRect(); return Math.atan2(e.clientY - (r.top + r.height / 2), e.clientX - (r.left + r.width / 2)); };
+  $('#bNorth').addEventListener('pointerdown', e => { $('#bNorth').setPointerCapture(e.pointerId); nd = { a: ang(e), r: S.view.rot || 0, moved: false, x: e.clientX, y: e.clientY }; });
+  $('#bNorth').addEventListener('pointermove', e => { if (!nd) return; if (Math.hypot(e.clientX - nd.x, e.clientY - nd.y) > 4) nd.moved = true; if (nd.moved) setRot(nd.r + wrapA(ang(e) - nd.a)); });
+  $('#bNorth').addEventListener('pointerup', () => { if (nd && !nd.moved) setRot(0); nd = null; });
+  $('#bNorth').addEventListener('pointercancel', () => { nd = null; });
+}
+$('#bRotL').onclick = () => setRot((S.view.rot || 0) - Math.PI / 2);
+$('#bRotR').onclick = () => setRot((S.view.rot || 0) + Math.PI / 2);
+
 
 // ---------- Messen
 const locked = () => !S.calibs.some(c => c.on && imgById(c.img) && calLen(c) > 0);
@@ -1603,8 +1755,8 @@ function hitVertex(x, y) {
 }
 cvs.addEventListener('pointerdown', e => {
   cvs.setPointerCapture(e.pointerId); ptrs.set(e.pointerId, [e.offsetX, e.offsetY]);
-  if (ptrs.size === 2) { const [a, b] = [...ptrs.values()]; pinch = { d: Math.hypot(b[0] - a[0], b[1] - a[1]), z: S.view.z, c: s2w((a[0] + b[0]) / 2, (a[1] + b[1]) / 2) }; drag = null; return; }
-  drag = { x0: e.offsetX, y0: e.offsetY, cx: S.view.cx, cy: S.view.cy, moved: false, vert: e.button === 0 && S.tool !== 'calib' ? hitVertex(e.offsetX, e.offsetY) : null, btn: e.button, cal: S.tool === 'calib' && e.button === 0 && !e.shiftKey };
+  if (ptrs.size === 2) { const [a, b] = [...ptrs.values()]; pinch = { d: Math.hypot(b[0] - a[0], b[1] - a[1]), z: S.view.z, c: s2w((a[0] + b[0]) / 2, (a[1] + b[1]) / 2), an: Math.atan2(b[1] - a[1], b[0] - a[0]), r: S.view.rot || 0, rotOn: false }; drag = null; return; }
+  drag = { x0: e.offsetX, y0: e.offsetY, w0: s2w(e.offsetX, e.offsetY), moved: false, vert: e.button === 0 && S.tool !== 'calib' ? hitVertex(e.offsetX, e.offsetY) : null, btn: e.button, cal: S.tool === 'calib' && e.button === 0 && !e.shiftKey };
   if (S.tool === 'pan') cvs.style.cursor = 'grabbing';
 });
 cvs.addEventListener('pointermove', e => {
@@ -1612,7 +1764,11 @@ cvs.addEventListener('pointermove', e => {
   if (pinch && ptrs.size === 2) {
     const [a, b] = [...ptrs.values()], d = Math.hypot(b[0] - a[0], b[1] - a[1]);
     S.view.z = clamp(pinch.z * d / pinch.d, 1e-3, 2000);
-    const mid = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; S.view.cx = pinch.c[0] - (mid[0] - CW / 2) / S.view.z; S.view.cy = pinch.c[1] - (mid[1] - CH / 2) / S.view.z; draw(); return;
+    // Drehen mit zwei Fingern (erst ab 12°, damit reines Zoomen nicht verdreht)
+    const da = wrapA(Math.atan2(b[1] - a[1], b[0] - a[0]) - pinch.an);
+    if (!pinch.rotOn && Math.abs(da) > 12 * Math.PI / 180) { pinch.rotOn = true; pinch.an += da; pinch.r = S.view.rot || 0; }
+    if (pinch.rotOn) { S.view.rot = wrapA(pinch.r + wrapA(Math.atan2(b[1] - a[1], b[0] - a[0]) - pinch.an)); updateNorth(); }
+    viewAt(pinch.c, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2); draw(); return;
   }
   S.hoverW = s2w(e.offsetX, e.offsetY); S.hoverS = [e.offsetX, e.offsetY];
   const ll = S.images.length ? w2ll(...S.hoverW) : null;
@@ -1623,7 +1779,7 @@ cvs.addEventListener('pointermove', e => {
     if (drag.moved) {
       if (drag.cal) S.calLine = [s2w(drag.x0, drag.y0), S.hoverW];
       else if (drag.vert) { const a = anchor(...S.hoverW); if (a) drag.vert.ms.pts[drag.vert.k] = a; refreshMeasures(); }
-      else { S.view.cx = drag.cx - dx / S.view.z; S.view.cy = drag.cy - dy / S.view.z; }
+      else viewAt(drag.w0, e.offsetX, e.offsetY);
     }
   }
   draw();
@@ -1642,8 +1798,10 @@ const endPtr = e => {
 cvs.addEventListener('pointerup', endPtr); cvs.addEventListener('pointercancel', e => { ptrs.delete(e.pointerId); drag = null; pinch = null; });
 cvs.addEventListener('pointerleave', () => { S.hoverW = null; draw(); });
 cvs.addEventListener('wheel', e => {
-  e.preventDefault(); const f = Math.exp(-e.deltaY * (e.deltaMode ? 0.05 : 0.0015)), w = s2w(e.offsetX, e.offsetY);
-  S.view.z = clamp(S.view.z * f, 1e-3, 2000); S.view.cx = w[0] - (e.offsetX - CW / 2) / S.view.z; S.view.cy = w[1] - (e.offsetY - CH / 2) / S.view.z; draw();
+  e.preventDefault();
+  if (e.shiftKey) { const d = e.deltaY || e.deltaX; if (d) setRot((S.view.rot || 0) + Math.sign(d) * 2 * Math.PI / 180, e.offsetX, e.offsetY); return; }
+  const f = Math.exp(-e.deltaY * (e.deltaMode ? 0.05 : 0.0015)), w = s2w(e.offsetX, e.offsetY);
+  S.view.z = clamp(S.view.z * f, 1e-3, 2000); viewAt(w, e.offsetX, e.offsetY); draw();
 }, { passive: false });
 cvs.addEventListener('dblclick', e => { if (S.tool === 'path' || S.tool === 'area') { e.preventDefault(); commitDraft(); } });
 function mapClick(x, y) {
@@ -1683,6 +1841,7 @@ document.addEventListener('keydown', e => {
   else if (k === 'enter') commitDraft();
   else if ((k === 'backspace' || (k === 'z' && (e.ctrlKey || e.metaKey))) && S.draft && S.draft.pts.length) { e.preventDefault(); S.draft.pts.pop(); draw(); }
   else if (k === 'delete' && S.sel) { S.measures = S.measures.filter(m => m.id !== S.sel); S.sel = null; refresh(); draw(); }
+  else if (k === 'r' && !e.ctrlKey && !e.metaKey && !e.altKey) setRot((S.view.rot || 0) + (e.shiftKey ? -1 : 1) * Math.PI / 2);
   else if (!e.ctrlKey && !e.metaKey) { const t = { v: 'pan', s: 'dist', l: 'path', f: 'area', p: 'point', m: 'calib' }[k]; if (t) setTool(t); }
 });
 
@@ -1963,7 +2122,7 @@ async function download(name, text, type) {
 $('#eCopy').onclick = async () => { try { await navigator.clipboard.writeText(csv('\t').replace(/;/g, '\t')); toast('Tabelle in die Zwischenablage kopiert.'); } catch (e) { toast('Kopieren wurde vom Browser abgelehnt.'); } };
 function projectJson() {
   const r2 = a => Array.from(a, v => Math.round(v * 100) / 100);
-  return JSON.stringify({ app: 'drohnen-aufmass', v: 2, pname: $('#pName').value.trim(), date: new Date().toISOString(), barLen: barLen(), color: $('#barColor').value, custom: $('#barCustom').value, origin: S.origin, kAlt: S.kAlt, learnedHue: S.learnedHue,
+  return JSON.stringify({ app: 'drohnen-aufmass', v: 2, pname: $('#pName').value.trim(), date: new Date().toISOString(), barLen: barLen(), color: $('#barColor').value, custom: $('#barCustom').value, origin: S.origin, kAlt: S.kAlt, learnedHue: S.learnedHue, rot: S.view.rot || 0,
     images: S.images.map(m => ({ name: m.name, size: m.size, id: m.id, Ts: m.Ts, mr: m.mr })), pairs: S.pairs.map(({ a, b, P, Q, n, np, off }) => ({ a, b, P: r2(P), Q: r2(Q), n, np, off })),
     calibs: S.calibs.map(({ thumb, ...c }) => c), measures: S.measures });
 }
@@ -1986,7 +2145,7 @@ function qualityLines() {
   const nb = new Set(S.images.map(m => S.comp[m.id] ?? m.id)).size;
   return { on: on.length, rel, rms, nb, pairs: rs.length };
 }
-function drawScaleArrow(x, y, k, p, maxPx) {
+function drawScaleArrow(x, y, k, p, maxPx, rot = 0) {
   // Maßstabsleiste (schwarz/weiß) + Nordpfeil; p = Meter pro Pixel
   const L = niceLen(maxPx * p), w = L / p, seg = w / 4;
   ctx.lineWidth = 1.5 * k; ctx.strokeStyle = '#14181c';
@@ -1995,14 +2154,14 @@ function drawScaleArrow(x, y, k, p, maxPx) {
   ctx.fillStyle = '#14181c'; ctx.font = `500 ${13 * k}px Barlow,sans-serif`; ctx.textBaseline = 'top';
   ctx.textAlign = 'left'; ctx.fillText('0', x, y + 12 * k); ctx.textAlign = 'right'; ctx.fillText(`${fmt(L, L < 1 ? 2 : 0)} m`, x + w, y + 12 * k);
   const ax = x + w + 40 * k, ay = y - 22 * k;
-  ctx.beginPath(); ctx.moveTo(ax, ay - 16 * k); ctx.lineTo(ax + 9 * k, ay + 14 * k); ctx.lineTo(ax, ay + 8 * k); ctx.lineTo(ax - 9 * k, ay + 14 * k); ctx.closePath(); ctx.fillStyle = '#14181c'; ctx.fill();
+  ctx.save(); ctx.translate(ax, ay); ctx.rotate(rot);
+  ctx.beginPath(); ctx.moveTo(0, -16 * k); ctx.lineTo(9 * k, 14 * k); ctx.lineTo(0, 8 * k); ctx.lineTo(-9 * k, 14 * k); ctx.closePath(); ctx.fillStyle = '#14181c'; ctx.fill(); ctx.restore();
   ctx.font = `700 ${14 * k}px "Barlow Semi Condensed",sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'top'; ctx.fillText('N', ax, ay + 18 * k);
 }
 async function makePlan(hi, title, onProg) {
   const all = S.images.flatMap(m => m.fp || []); if (!all.length) throw new Error('keine Bilder');
-  let x0 = 1e18, y0 = 1e18, x1 = -1e18, y1 = -1e18;
-  for (const q of all) { x0 = Math.min(x0, q[0]); y0 = Math.min(y0, q[1]); x1 = Math.max(x1, q[0]); y1 = Math.max(y1, q[1]); }
-  const ex = x1 - x0, ey = y1 - y0;
+  // Lageplan in der Ausrichtung der Ansicht (gedreht, wenn die Karte gedreht ist)
+  const rot = S.view.rot || 0, bb = rotBounds(all, rot), ex = bb.ex, ey = bb.ey;
   const g = hi ? median(S.images.map(gsdOf)) : median(S.images.map(m => gsdOf(m) / m.dsc));
   const lim = hi ? 10000 : 5000, area = hi ? 90e6 : 25e6;
   const p = Math.max(g, ex / lim, ey / lim, Math.sqrt(ex * ey / area));
@@ -2010,19 +2169,19 @@ async function makePlan(hi, title, onProg) {
   const rows = Math.max(1, S.measures.length), F = Math.round((132 + 24 * rows) * k);
   const c = mkCanvas(W, H + F);
   const full = m => createImageBitmap(m.file).then(b => ({ bmp: b, dsc: b.width / m.W, done() { b.close(); } }));
-  await withTarget(c, { cx: (x0 + x1) / 2, cy: (y0 + y1) / 2, z: 1 / p, rot: 0 }, W, H, k, async () => {
+  await withTarget(c, { cx: bb.cx, cy: bb.cy, z: 1 / p, rot }, W, H, k, async () => {
     clearCanvas();
     await drawImages(hi ? full : null, f => onProg && onProg(f));
     drawOverlay();
     // Fußleiste: Titel, Kennwerte, Maßstabsleiste, Nordpfeil, Wertetabelle
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.fillStyle = '#ffffff'; ctx.fillRect(0, H, W, F); ctx.fillStyle = '#ef5a12'; ctx.fillRect(0, H, W, 4 * k);
-    const pad = 24 * k, q = qualityLines(), ll = w2ll((x0 + x1) / 2, (y0 + y1) / 2);
+    const pad = 24 * k, q = qualityLines(), ll = w2ll(bb.cx, bb.cy);
     ctx.fillStyle = '#14181c'; ctx.textAlign = 'left'; ctx.textBaseline = 'top';
     ctx.font = `700 ${24 * k}px "Barlow Semi Condensed",sans-serif`; ctx.fillText(title || 'Drohnen-Aufmaß', pad, H + 18 * k);
     ctx.font = `400 ${14 * k}px Barlow,sans-serif`; ctx.fillStyle = '#5a636b';
     ctx.fillText(`${today()} · ${S.images.length} Luftbilder · ${q.on} Maßstab${q.on === 1 ? '' : 'funde'} (±${fmt(q.rel * 200, 2)} %) · Verknüpfung RMS ${Number.isFinite(q.rms) ? fmt(q.rms * 100, 1) + ' cm' : '–'}${q.nb > 1 ? ` · ${q.nb} Bildblöcke` : ''}${ll ? ` · Mitte ${fmt(ll[0], 6)}° N, ${fmt(ll[1], 6)}° O` : ''} · Bodenpixel ${fmt(p * 100, 1)} cm`, pad, H + 50 * k);
-    drawScaleArrow(W - pad - 300 * k, H + 34 * k, k, p, 220 * k);
+    drawScaleArrow(W - pad - 300 * k, H + 34 * k, k, p, 220 * k, rot);
     // Tabelle
     ctx.textAlign = 'left'; ctx.textBaseline = 'top';
     const ty = H + 86 * k, cols = [pad, pad + 26 * k, pad + 300 * k, pad + 420 * k, pad + 600 * k, pad + 740 * k];
@@ -2209,14 +2368,14 @@ function applyProject(p) {
   placeInitial(); for (const m of S.images) if (!m.Ts) m.Ts = { ...m.T0 };
   applyT(); terrainModel(); applyHeightCorr(S.hpts || []); pairResiduals(); components2(); applyT();
   if (p.pname) $('#pName').value = p.pname;
-  fitView(); refresh(); draw();
+  S.view.rot = +p.rot || 0; updateNorth(); fitView(); refresh(); draw();
   queueHeights(allPts().filter(q => !Number.isFinite(q.h)));
   return miss;
 }
 function resetAll() {
   for (const m of S.images) m.bmp && m.bmp.close && m.bmp.close();
   Object.assign(S, { images: [], pairs: [], calibs: [], measures: [], origin: null, kAlt: 1, comp: {}, stats: null, scanKey: null, learnedHue: null, sel: null, hover: null, hg: null, hpts: null, hgrid: null, hstat: null, hmap: null, showH: false });
-  grayCache.clear(); hq.length = 0; hideAlert(); setTool('pan'); refresh(); draw();
+  grayCache.clear(); hq.length = 0; hideAlert(); S.view.rot = 0; updateNorth(); setTool('pan'); refresh(); draw();
 }
 const PDB = { kind: null, db: null, cloud: null, uid: null };
 function idbReq(r) { return new Promise((res, rej) => { r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }); }

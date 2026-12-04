@@ -11,7 +11,7 @@ Web-App zum Vermessen von Luftbildern einer DJI Mini 5 (Pro). Läuft komplett im
 3. **Auswerten**:
    - In jedem Bild wird der Maßstab automatisch gesucht: farbige, lange, gerade Objekte (auch gestreift), deren Länge zur erwarteten Pixellänge aus Flughöhe und Brennweite passt. Jeder Fund wird in voller Auflösung nachgemessen. Am Bildrand abgeschnittene Funde werden verworfen.
    - Wird kein Maßstab gefunden, erscheint eine Meldung mit „Maßstab manuell setzen“: den Maßstab im Luftbild von Hand einzeichnen (Linie vom Anfang bis zum Ende ziehen, Werkzeug „Maßstab“, Taste M), danach in der Vollauflösung die Enden genau setzen. Der eingezeichnete Maßstab wird genauso in die Berechnung übernommen.
-   - Bildmerkmale (ORB) werden zwischen überlappenden Bildern verknüpft. Fotos von verschiedenen Standorten werden über ihre GPS-Koordinaten zueinander gelegt; jeder Bildblock wird über seinen eigenen Maßstab kalibriert.
+   - Bildmerkmale (ORB) werden zwischen überlappenden Bildern verknüpft. Gesucht wird zuerst gezielt in der Nähe der GPS-Lage (robust bei sich wiederholenden Mustern wie Reihenhäusern, Solarfeldern, Parkplätzen), sonst frei im ganzen Bild. Grobe Fehlverknüpfungen werden schrittweise einzeln entfernt, ohne den Bildverbund zu trennen; danach werden noch fehlende Überlappungen an der berechneten Lage nachverknüpft. Fotos von verschiedenen Standorten werden über ihre GPS-Koordinaten zueinander gelegt; jeder Bildblock wird über seinen eigenen Maßstab kalibriert.
    - **Gelände**: Höhenunterschiede werden automatisch aus der Parallaxe zwischen überlappenden Bildern erkannt. Bildlagen und ein Höhenraster werden gemeinsam ausgeglichen (Bezug: Höhe der Maßstäbe). Die Höhe beider Maßstabsenden wird per Stereo-Korrelation gemessen.
 4. **Messen** (erst möglich, wenn ein Maßstab registriert ist): Strecke, Polylinie, Fläche in m² mit Umfang, Punkt mit Koordinaten.
    - An jedem Messpunkt wird die Höhe per Stereo-Korrelation in den Nachbarbildern bestimmt und der Höhenversatz herausgerechnet.
@@ -20,6 +20,7 @@ Web-App zum Vermessen von Luftbildern einer DJI Mini 5 (Pro). Läuft komplett im
    - Gezeichnete Felder lassen sich benennen und einfärben (Palette oder eigene Farbe). Flächen haben eine einstellbare Deckkraft. Die Namen stehen auf der Karte (Schaltfläche „T“ oben rechts blendet sie aus).
    - Eine Fläche wird abgeschlossen, sobald der Startpunkt erneut angeklickt wird (er wird hervorgehoben, Hinweis „Fläche schließen“). Alternativ Doppelklick oder Enter.
    - Höhenkarte: Schaltfläche mit dem Berg-Symbol oben rechts.
+   - Karte drehen: Knöpfe oben rechts (90° links/rechts, Taste R bzw. Umschalt+R), frei um 360° mit dem Regler „Drehung“ unten links, durch Ziehen am Nordpfeil, mit Umschalt + Mausrad oder mit zwei Fingern. Klick auf den Nordpfeil stellt Norden wieder nach oben. Der Lageplan wird in der gedrehten Ausrichtung exportiert (mit passendem Nordpfeil); die Drehung wird im Projekt gespeichert.
 5. **Exportieren**: Lageplan (JPG), Einzelfotos mit Einzeichnungen (GPS-Daten bleiben erhalten), Bericht (HTML, druckbar als PDF), CSV, GeoJSON (mit Farben und Höhen), Projektdatei; optional als ZIP.
 
 ## Projekte speichern
