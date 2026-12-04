@@ -1,0 +1,1448 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Drohnen-Aufmaß</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Semi+Condensed:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: nüchternes Vermessungswerkzeug, präzise, ruhig, Zahlen zuerst.
+   IDEA: ein Feldbuch neben dem Luftbild: links Arbeitsschritte, rechts die Karte.
+   PICTURE: das zusammengesetzte Luftbild selbst, mit Maßstab und Messlinien darauf.
+   COLOUR and TYPE: Weiß + Tinte, Signal-Orange wie Vermessungsmarken, dunkle Kartenfläche; Barlow / Barlow Semi Condensed.
+   LAYOUT: Spalte mit Schritten 1–4, große Karte; unter 900px Karte oben, Schritte darunter. */
+:root{color-scheme:light dark;
+  --bg:light-dark(#ffffff,#12171b);--ink:light-dark(#14181c,#e8ecef);--mute:light-dark(#5a636b,#9aa6ae);
+  --line:light-dark(#e2e5e7,#27313a);--panel:light-dark(#f2f3f3,#1a2228);--acc:#ef5a12;--acc2:light-dark(#c2440a,#ff7a3a);
+  --stage:#1c2227;--ok:light-dark(#18864b,#3ccf7f);--warn:light-dark(#b45309,#f0a742);--bad:light-dark(#c62828,#ff6b6b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow:hidden}
+h1,h2,.big,.num{font-family:"Barlow Semi Condensed",Barlow,sans-serif}
+button,input,select{font:inherit;color:inherit}
+.app{display:grid;grid-template-columns:390px minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);grid-template-areas:"brand stage" "side stage";height:100vh}
+.brand{grid-area:brand;display:flex;gap:14px;align-items:center;padding:18px 22px 14px;border-bottom:1px solid var(--line)}
+.brand svg{flex:none}
+.brand h1{margin:0;font-size:26px;line-height:1.05;font-weight:700}
+.brand p{margin:3px 0 0;color:var(--mute);font-size:14px;line-height:1.35}
+.side{grid-area:side;overflow-y:auto;padding:4px 22px 40px;border-right:1px solid var(--line)}
+.step{padding:16px 0 18px;border-bottom:1px solid var(--line)}
+.step h2{display:flex;align-items:center;gap:10px;margin:0 0 10px;font-size:19px;font-weight:600}
+.num{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--ink);color:var(--bg);font-size:15px;font-weight:700}
+.step.done .num{background:var(--ok);color:#fff}
+.step.need .num{background:var(--acc);color:#fff}
+.drop{display:grid;gap:2px;place-items:center;text-align:center;padding:18px 12px;border:2px dashed var(--line);border-radius:12px;cursor:pointer;background:var(--panel)}
+.drop:hover,.drop.over{border-color:var(--acc)}
+.drop input{position:absolute;width:1px;height:1px;opacity:0}
+.drop span{color:var(--mute);font-size:14px}
+.hint{color:var(--mute);font-size:14px;margin:8px 0 0}
+.sum{font-size:14px;margin-top:10px;color:var(--mute)}
+.ilist,.clist,.mlist{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:6px}
+.ilist{max-height:280px;overflow-y:auto;padding-right:2px}
+.ilist li{display:grid;grid-template-columns:52px minmax(0,1fr) auto;gap:10px;align-items:center;padding:6px;border-radius:10px;background:var(--panel);font-size:13px;line-height:1.3}
+.ilist img{width:52px;height:39px;object-fit:cover;border-radius:6px;display:block}
+.ilist b{font-weight:600;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ilist .meta{color:var(--mute)}
+.ilist .w{color:var(--warn)}
+.x{border:0;background:none;cursor:pointer;width:32px;height:32px;border-radius:8px;color:var(--mute);font-size:18px;line-height:1}
+.x:hover{background:var(--line);color:var(--ink)}
+.f{display:grid;gap:4px;font-size:14px;color:var(--mute)}
+.f input,.f select{font-size:16px;padding:9px 10px;border:1px solid var(--line);border-radius:9px;background:var(--bg);width:100%;min-height:44px}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.unit{position:relative}.unit input{padding-right:30px}.unit::after{content:"m";position:absolute;right:11px;bottom:11px;color:var(--mute);font-size:15px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 16px;border-radius:22px;border:1px solid var(--line);background:var(--bg);cursor:pointer;font-weight:500}
+.btn:hover{border-color:var(--ink)}
+.btn.primary{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:600;width:100%}
+.btn.primary:hover{background:var(--acc2)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn.sm{min-height:36px;padding:0 12px;font-size:14px}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.prog{margin-top:10px;font-size:13px;color:var(--mute)}
+.prog .bar{height:6px;border-radius:3px;background:var(--line);overflow:hidden;margin-bottom:6px}
+.prog i{display:block;height:100%;width:0;background:var(--acc);transition:width .2s}
+.q{display:grid;grid-template-columns:auto auto;gap:4px 12px;margin:12px 0 0;font-size:14px}
+.q dt{color:var(--mute)}.q dd{margin:0;text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.good{color:var(--ok)}.warnc{color:var(--warn)}.badc{color:var(--bad)}
+.clist li{display:grid;grid-template-columns:64px minmax(0,1fr) auto;gap:10px;align-items:center;padding:6px;border-radius:10px;background:var(--panel);font-size:13px;line-height:1.35}
+.clist li.off{opacity:.55}
+.clist img{width:64px;height:64px;border-radius:6px;display:block;background:#000;cursor:pointer}
+.clist b{font-weight:600}
+.clist .acts{display:flex;flex-direction:column;align-items:center}
+.clist input[type=checkbox]{width:20px;height:20px;accent-color:var(--acc)}
+.lock{padding:10px 12px;border-radius:10px;background:color-mix(in srgb,var(--acc) 12%,transparent);font-size:14px}
+.lock.okk{background:color-mix(in srgb,var(--ok) 12%,transparent)}
+.mlist li{padding:10px 10px 10px 14px;border-radius:10px;background:var(--panel);border-left:5px solid var(--c);display:grid;gap:2px;cursor:pointer}
+.mlist li.sel{outline:2px solid var(--c)}
+.mlist .top{display:flex;gap:6px;align-items:center}
+.mlist .top input{flex:1;border:0;background:none;font-weight:600;font-size:15px;padding:2px 0;min-height:32px}
+.mlist .big{font-size:24px;font-weight:600;line-height:1.1;font-variant-numeric:tabular-nums}
+.mlist .big small{font-size:15px;font-weight:500;color:var(--mute)}
+.mlist .det{font-size:13px;color:var(--mute);font-variant-numeric:tabular-nums}
+.exp{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.tips{padding:14px 0;font-size:14px;color:var(--mute)}
+.tips summary{cursor:pointer;color:var(--ink);font-weight:600;min-height:32px}
+.tips li{margin:4px 0}
+.stage{grid-area:stage;position:relative;background:var(--stage);overflow:hidden;touch-action:none}
+.stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.tools{position:absolute;left:14px;top:14px;display:flex;flex-direction:column;gap:6px;z-index:3}
+.tools button,.vtools button{width:46px;height:46px;border-radius:12px;border:0;background:rgba(18,23,27,.86);color:#e8ecef;cursor:pointer;display:grid;place-items:center;position:relative}
+.tools button:hover,.vtools button:hover{background:#2b343b}
+.tools button[aria-pressed=true],.vtools button[aria-pressed=true]{background:var(--acc);color:#fff}
+.tools button:disabled{opacity:.35;cursor:not-allowed}
+.tools button span{position:absolute;left:54px;white-space:nowrap;background:#12171b;color:#fff;font-size:13px;padding:4px 8px;border-radius:6px;opacity:0;pointer-events:none;transition:opacity .15s}
+.tools button:hover span{opacity:1}
+.vtools{position:absolute;right:14px;top:14px;display:flex;gap:6px;z-index:3}
+.hintbar{position:absolute;left:50%;top:14px;transform:translateX(-50%);background:rgba(18,23,27,.9);color:#fff;padding:8px 14px;border-radius:22px;font-size:14px;display:flex;gap:10px;align-items:center;z-index:3;max-width:calc(100% - 260px)}
+.hintbar:empty{display:none}
+.hintbar button{background:var(--acc);color:#fff;border:0;border-radius:16px;padding:4px 12px;cursor:pointer;min-height:32px}
+.hud{position:absolute;left:14px;bottom:12px;right:14px;display:flex;justify-content:space-between;align-items:flex-end;gap:10px;pointer-events:none;color:#fff;font-size:13px;z-index:2}
+.sbar{background:rgba(18,23,27,.8);padding:6px 10px;border-radius:8px}
+.sbar i{display:block;height:6px;border:2px solid #fff;border-top:0;margin-bottom:3px}
+#coord{background:rgba(18,23,27,.8);padding:6px 10px;border-radius:8px;font-variant-numeric:tabular-nums;text-align:right}
+#coord:empty,.sbar:empty{display:none}
+.empty[hidden]{display:none}
+.empty{position:absolute;inset:0;display:grid;place-items:center;padding:30px;color:#dfe5e9;text-align:center;z-index:1}
+.empty>div{max-width:560px;display:grid;gap:14px;justify-items:center}
+.empty svg{width:min(100%,520px);height:auto}
+.empty h2{margin:0;font:600 clamp(26px,3.4vw,40px)/1.05 "Barlow Semi Condensed",sans-serif;text-wrap:balance}
+.empty p{margin:0;color:#aab5bd}
+.alert{position:absolute;left:50%;top:70px;transform:translateX(-50%);width:min(460px,calc(100% - 28px));background:var(--bg);color:var(--ink);border-radius:14px;border-top:5px solid var(--acc);padding:16px 18px;z-index:6;box-shadow:0 12px 40px rgba(0,0,0,.45)}
+.alert[hidden]{display:none}
+.alert h3{margin:0 0 6px;font:600 20px/1.15 "Barlow Semi Condensed",sans-serif}
+.alert p{margin:0 0 12px;font-size:15px;color:var(--mute)}
+.alert .row{display:flex;flex-wrap:wrap;gap:8px}
+.alert .row .btn.primary{width:auto}
+.toast{position:absolute;left:50%;bottom:58px;transform:translateX(-50%);background:#12171b;color:#fff;border-left:4px solid var(--acc);padding:10px 14px;border-radius:8px;font-size:14px;max-width:min(560px,90%);z-index:5;opacity:0;transition:opacity .2s;pointer-events:none}
+.toast.on{opacity:1}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.6);display:grid;place-items:center;z-index:20;padding:16px}
+.modal[hidden]{display:none}
+.mbox{background:var(--bg);border-radius:16px;width:min(1100px,100%);height:min(800px,100%);display:grid;grid-template-columns:minmax(0,1fr) 320px;overflow:hidden}
+.mcan{position:relative;background:#0d1114;touch-action:none}
+.mcan canvas{position:absolute;inset:0;width:100%;height:100%}
+.mside{padding:18px;display:flex;flex-direction:column;gap:12px;overflow-y:auto}
+.mside h2{margin:0;font-size:22px}
+.seg{display:grid;grid-template-columns:repeat(3,1fr);border:1px solid var(--line);border-radius:22px;overflow:hidden}
+.seg button{border:0;background:none;min-height:40px;cursor:pointer;font-size:14px}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.minfo{font-size:14px;background:var(--panel);border-radius:10px;padding:10px 12px;font-variant-numeric:tabular-nums}
+.minfo b{font-size:20px;font-family:"Barlow Semi Condensed",sans-serif}
+.mbtns{display:flex;gap:8px;margin-top:auto}
+.mbtns .btn{flex:1}
+input[type=range]{width:100%;accent-color:var(--acc)}
+@media(max-width:900px){
+  body{overflow:auto}
+  .app{grid-template-columns:minmax(0,1fr);grid-template-rows:auto 68vh auto;grid-template-areas:"brand" "stage" "side";height:auto}
+  .side{border-right:0;overflow:visible}
+  .hintbar{top:auto;bottom:56px;max-width:calc(100% - 28px)}
+  .mbox{grid-template-columns:minmax(0,1fr);grid-template-rows:55% auto;height:100%}
+}
+@media(max-width:600px){.brand{padding:14px 16px}.side{padding:4px 16px 40px}.tools button,.vtools button{width:42px;height:42px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="brand">
+    <svg width="46" height="46" viewBox="0 0 46 46" aria-hidden="true"><rect x="1" y="1" width="44" height="44" rx="11" fill="#ef5a12"/><path d="M10 33 L36 13" stroke="#fff" stroke-width="5" stroke-linecap="round"/><path d="M10 33 L36 13" stroke="#14181c" stroke-width="5" stroke-dasharray="6.5 6.5" stroke-linecap="butt"/><circle cx="10" cy="33" r="3" fill="#fff"/><circle cx="36" cy="13" r="3" fill="#fff"/></svg>
+    <div><h1>Drohnen-Aufmaß</h1><p>DJI-Luftbilder zusammensetzen, am farbigen Maßstab kalibrieren, Strecken und Flächen messen.</p></div>
+  </header>
+
+  <main class="stage" id="stage">
+    <canvas id="map"></canvas>
+    <div class="tools" id="tools" role="toolbar" aria-label="Werkzeuge">
+      <button data-tool="pan" aria-pressed="true" title="Verschieben (V)"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v20M2 12h20M12 2l-3 3M12 2l3 3M12 22l-3-3M12 22l3-3M2 12l3-3M2 12l3 3M22 12l-3-3M22 12l-3 3"/></svg><span>Verschieben (V)</span></button>
+      <button data-tool="dist" aria-pressed="false" title="Strecke (S)"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20L20 4"/><circle cx="4" cy="20" r="2" fill="currentColor"/><circle cx="20" cy="4" r="2" fill="currentColor"/></svg><span>Strecke (S)</span></button>
+      <button data-tool="path" aria-pressed="false" title="Polylinie (L)"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 19L9 8l6 8 6-12"/><circle cx="3" cy="19" r="1.8" fill="currentColor"/><circle cx="9" cy="8" r="1.8" fill="currentColor"/><circle cx="15" cy="16" r="1.8" fill="currentColor"/><circle cx="21" cy="4" r="1.8" fill="currentColor"/></svg><span>Polylinie (L)</span></button>
+      <button data-tool="area" aria-pressed="false" title="Fläche m² (F)"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7l9-4 8 7-4 10-11-2z" fill="currentColor" fill-opacity=".25"/></svg><span>Fläche in m² (F)</span></button>
+      <button data-tool="point" aria-pressed="false" title="Punkt (P)"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s7-7.2 7-12a7 7 0 10-14 0c0 4.8 7 12 7 12z"/><circle cx="12" cy="10" r="2.5"/></svg><span>Punkt / Koordinate (P)</span></button>
+      <button data-tool="calib" aria-pressed="false" title="Maßstab manuell (M)"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="9" width="20" height="6" rx="1"/><path d="M6 9v3M10 9v3M14 9v3M18 9v3"/></svg><span>Maßstab im Bild anklicken (M)</span></button>
+    </div>
+    <div class="vtools">
+      <button id="bFit" title="Alles zeigen"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+      <button id="bSeam" aria-pressed="true" title="Nahtlinien (beste Bildmitte)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3h18v18H3zM12 3l-3 9 3 9"/></svg></button>
+      <button id="bOut" aria-pressed="false" title="Bildumrisse"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="12" height="10"/><rect x="9" y="9" width="12" height="10"/></svg></button>
+    </div>
+    <div class="hintbar" id="hint"></div>
+    <div class="hud"><div class="sbar" id="sbar"></div><div id="coord"></div></div>
+    <div class="empty" id="empty"><div>
+      <svg viewBox="0 0 520 250" aria-hidden="true">
+        <defs><pattern id="gr" width="26" height="26" patternUnits="userSpaceOnUse"><path d="M26 0H0V26" fill="none" stroke="#2c353c" stroke-width="1"/></pattern></defs>
+        <rect width="520" height="250" rx="14" fill="#232a30"/><rect width="520" height="250" rx="14" fill="url(#gr)"/>
+        <g fill="#3a4a3a" stroke="#56705a" stroke-width="2"><rect x="40" y="36" width="200" height="150" rx="4" opacity=".9" transform="rotate(-4 140 111)"/><rect x="170" y="54" width="200" height="150" rx="4" opacity=".9"/><rect x="290" y="40" width="200" height="150" rx="4" opacity=".9" transform="rotate(3 390 115)"/></g>
+        <path d="M60 210 C150 150 230 230 330 160 S440 110 480 90" fill="none" stroke="#7d6a4c" stroke-width="10" opacity=".7"/>
+        <g transform="rotate(-18 250 120)"><rect x="200" y="113" width="100" height="12" fill="#ef5a12"/><rect x="225" y="113" width="25" height="12" fill="#fff"/><rect x="275" y="113" width="25" height="12" fill="#fff"/></g>
+        <path d="M96 84 L210 196 L420 168 L388 70 Z" fill="#ffb000" fill-opacity=".16" stroke="#ffb000" stroke-width="3" stroke-linejoin="round"/>
+        <g fill="#fff" stroke="#ffb000" stroke-width="3"><circle cx="96" cy="84" r="6"/><circle cx="210" cy="196" r="6"/><circle cx="420" cy="168" r="6"/><circle cx="388" cy="70" r="6"/></g>
+        <rect x="236" y="136" width="96" height="28" rx="6" fill="#12171b"/><text x="284" y="156" fill="#fff" font-family="Barlow Semi Condensed,sans-serif" font-size="17" font-weight="600" text-anchor="middle">412,7 m²</text>
+      </svg>
+      <h2>Luftbilder hier ablegen</h2>
+      <p>JPEG-Fotos der DJI Mini 5 (senkrecht, Gimbal −90°). Die App liest GPS, Höhe und Kamerarichtung aus den Bilddaten, findet den farbigen Maßstab selbst und setzt die Bilder zusammen.</p>
+      <label class="btn primary" style="width:auto;pointer-events:auto" for="files">Bilder auswählen</label>
+    </div></div>
+    <div class="alert" id="alert" hidden role="alertdialog" aria-labelledby="alT"><h3 id="alT">Maßstab nicht erkannt</h3><p id="alP"></p><div class="row"><button class="btn primary" id="alMan">Maßstab manuell setzen</button><button class="btn" id="alCol">Farbe ändern</button><button class="btn" id="alX">Schließen</button></div></div>
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  </main>
+
+  <aside class="side">
+    <section class="step need" id="st1">
+      <h2><span class="num">1</span>Bilder</h2>
+      <label class="drop" id="drop"><input type="file" id="files" accept="image/jpeg,.jpg,.jpeg" multiple><b>JPEGs hier ablegen</b><span>oder klicken zum Auswählen</span></label>
+      <div class="sum" id="imgSum"></div>
+      <ul class="ilist" id="imgList"></ul>
+    </section>
+    <section class="step need" id="st2">
+      <h2><span class="num">2</span>Maßstab</h2>
+      <div class="grid2">
+        <label class="f">Länge (Pflicht)<span class="unit"><input id="barLen" type="number" inputmode="decimal" step="0.001" min="0.2" placeholder="2,000"></span></label>
+        <label class="f">Farbe
+          <select id="barColor">
+            <option value="auto">Automatisch</option><option value="22">Orange</option><option value="2">Rot</option><option value="52">Gelb</option>
+            <option value="125">Grün</option><option value="210">Blau</option><option value="320">Pink / Magenta</option><option value="custom">Eigene Farbe …</option>
+          </select></label>
+      </div>
+      <input type="color" id="barCustom" value="#ff6a00" hidden>
+      <p class="hint">Die Erkennung sucht in jedem Bild ein langes, gerades, farbiges Objekt, dessen Länge zur Flughöhe passt (auch rot-weiß gestreift). Jeder gefundene Maßstab geht als feste Bedingung in die Berechnung ein.</p>
+      <ul class="clist" id="calList"></ul>
+    </section>
+    <section class="step" id="st3">
+      <h2><span class="num">3</span>Auswerten</h2>
+      <button class="btn primary" id="run" disabled>Maßstab erkennen &amp; Bilder zusammenrechnen</button>
+      <div class="prog" id="prog" hidden><div class="bar"><i></i></div><span></span></div>
+      <dl class="q" id="quality"></dl>
+    </section>
+    <section class="step" id="st4">
+      <h2><span class="num">4</span>Messen</h2>
+      <div class="lock" id="lockNote">Messen ist gesperrt, bis mindestens ein Maßstab registriert ist.</div>
+      <ul class="mlist" id="mList"></ul>
+      <div class="exp">
+        <button class="btn sm" id="eCsv">CSV</button><button class="btn sm" id="eGeo">GeoJSON</button><button class="btn sm" id="eCopy">Tabelle kopieren</button><button class="btn sm" id="ePng">Ansicht als PNG</button>
+        <button class="btn sm" id="pSave">Projekt speichern</button><label class="btn sm" for="pLoad">Projekt laden</label><input type="file" id="pLoad" accept=".json,application/json" hidden>
+      </div>
+    </section>
+    <details class="tips"><summary>So erreichen Sie ±0,5 m</summary><ul>
+      <li>Senkrecht fotografieren (Gimbal −90°), alle Bilder aus gleicher Höhe, 70 % Überlappung in Flugrichtung, 60 % seitlich.</li>
+      <li>Maßstab möglichst lang (≥ 2 m), kräftige Farbe, flach auf dem Boden, nicht am Bildrand. Ein zweiter Maßstab an anderer Stelle dient als Kontrolle.</li>
+      <li>Höhe so wählen, dass der Maßstab mindestens 4 Pixel breit ist (bei 2 m Länge etwa unter 80 m Flughöhe).</li>
+      <li>Verzerrungskorrektur der Kamera eingeschaltet lassen, JPEG statt nur DNG speichern.</li>
+      <li>Die angezeigte Unsicherheit (±, 95 %) berücksichtigt Maßstab, Bildverknüpfung und Klickgenauigkeit. Rot heißt: mehr als 0,5 m.</li>
+      <li>Ebenes Gelände vorausgesetzt: Höhenunterschiede im Bild verfälschen Strecken in 2D.</li>
+    </ul></details>
+  </aside>
+</div>
+
+<div class="modal" id="cal" hidden role="dialog" aria-modal="true" aria-labelledby="calT">
+  <div class="mbox">
+    <div class="mcan" id="calWrap"><canvas id="calCv"></canvas></div>
+    <div class="mside">
+      <h2 id="calT">Maßstab prüfen</h2>
+      <div class="seg" id="calMode"><button data-m="bar" aria-pressed="true">Balken</button><button data-m="marker" aria-pressed="false">2 Marken</button><button data-m="manual" aria-pressed="false">Manuell</button></div>
+      <p class="hint" id="calHelp" style="margin:0"></p>
+      <label class="f">Farbtoleranz <input type="range" id="calTol" min="8" max="60" value="22"></label>
+      <label class="f">Länge dieses Maßstabs<span class="unit"><input id="calLen" type="number" step="0.001" min="0.1"></span></label>
+      <div class="minfo" id="calInfo">Lade Vollauflösung …</div>
+      <div class="mbtns"><button class="btn" id="calCancel">Abbrechen</button><button class="btn primary" id="calOk">Übernehmen</button></div>
+    </div>
+  </div>
+</div>
+
+<script>
+{
+'use strict';
+const $ = s => document.querySelector(s);
+const DISP_MAX = 2048, MATCH_W = 1600, SCAN_W = 4096, NORM = 1000, RE = 6378137;
+const SIG_GPS = 2.5, SIG_SCALE = 0.05, SIG_ROT = 20 * Math.PI / 180;
+const MCOL = ['#ffb000', '#00d1c1', '#ff4d8d', '#8be04e', '#4da3ff', '#ff7a1a', '#c69cff'];
+const CV_URLS = ['https://cdn.jsdelivr.net/npm/@techstark/opencv-js@4.10.0-release.1/dist/opencv.js', 'https://unpkg.com/@techstark/opencv-js@4.10.0-release.1/dist/opencv.js'];
+
+const S = { images: [], pairs: [], calibs: [], measures: [], origin: null, view: { cx: 0, cy: 0, z: 1 }, tool: 'pan', draft: null,
+  seams: true, outlines: false, sel: null, hover: null, comp: {}, stats: null, kAlt: 1, learnedHue: null, scanKey: '', nid: 1, busy: false };
+
+// ---------- kleine Helfer
+const fmt = (x, d = 2) => Number.isFinite(x) ? x.toLocaleString('de-DE', { minimumFractionDigits: d, maximumFractionDigits: d }) : '–';
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
+const tick = () => new Promise(r => setTimeout(r, 0));
+const wrapA = a => { while (a > Math.PI) a -= 2 * Math.PI; while (a < -Math.PI) a += 2 * Math.PI; return a; };
+const hueD = (a, b) => { let d = Math.abs(a - b) % 360; return d > 180 ? 360 - d : d; };
+const median = a => { if (!a.length) return NaN; const s = [...a].sort((x, y) => x - y), m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
+function mkCanvas(w, h) { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; }
+let toastT;
+function toast(t, ms = 4200) { const el = $('#toast'); el.textContent = t; el.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove('on'), ms); }
+function imgById(id) { return S.images.find(m => m.id === id); }
+
+// ---------- JPEG / EXIF / XMP
+function ascii(dv, o, n) { let s = ''; for (let i = 0; i < n && o + i < dv.byteLength; i++) s += String.fromCharCode(dv.getUint8(o + i)); return s; }
+function parseTiff(dv, b, out) {
+  const le = dv.getUint16(b) === 0x4949;
+  const u16 = o => dv.getUint16(b + o, le), u32 = o => dv.getUint32(b + o, le), s32 = o => dv.getInt32(b + o, le);
+  const SZ = { 1: 1, 2: 1, 3: 2, 4: 4, 5: 8, 7: 1, 9: 4, 10: 8 };
+  const readIFD = (off, into) => {
+    if (!off || b + off + 2 > dv.byteLength) return;
+    const n = u16(off);
+    for (let i = 0; i < n; i++) {
+      const e = off + 2 + i * 12; if (b + e + 12 > dv.byteLength) break;
+      const tag = u16(e), type = u16(e + 2), cnt = u32(e + 4), sz = (SZ[type] || 1) * cnt;
+      const vo = sz > 4 ? u32(e + 8) : e + 8;
+      if (b + vo + sz > dv.byteLength) continue;
+      let v;
+      if (type === 2) { v = ''; for (let k = 0; k < cnt; k++) { const c = dv.getUint8(b + vo + k); if (!c) break; v += String.fromCharCode(c); } }
+      else {
+        const arr = [];
+        for (let k = 0; k < Math.min(cnt, 8); k++) {
+          let x = null;
+          switch (type) {
+            case 1: case 7: x = dv.getUint8(b + vo + k); break;
+            case 3: x = u16(vo + k * 2); break; case 4: x = u32(vo + k * 4); break; case 9: x = s32(vo + k * 4); break;
+            case 5: x = u32(vo + k * 8) / (u32(vo + k * 8 + 4) || 1); break; case 10: x = s32(vo + k * 8) / (s32(vo + k * 8 + 4) || 1); break;
+          }
+          arr.push(x);
+        }
+        v = cnt === 1 ? arr[0] : arr;
+      }
+      into[tag] = v;
+    }
+  };
+  out.ifd0 = {}; readIFD(u32(4), out.ifd0);
+  if (out.ifd0[0x8769]) readIFD(out.ifd0[0x8769], out.exif);
+  if (out.ifd0[0x8825]) readIFD(out.ifd0[0x8825], out.gps);
+}
+function parseJpeg(buf) {
+  const dv = new DataView(buf), out = { exif: {}, gps: {}, ifd0: {}, xmp: '' };
+  if (dv.byteLength < 4 || dv.getUint16(0) !== 0xFFD8) throw new Error('keine JPEG-Datei');
+  let p = 2;
+  while (p + 4 <= dv.byteLength) {
+    if (dv.getUint8(p) !== 0xFF) { p++; continue; }
+    const mk = dv.getUint8(p + 1);
+    if (mk === 0xFF) { p++; continue; }
+    if (mk === 0xD8 || mk === 0x01 || (mk >= 0xD0 && mk <= 0xD7)) { p += 2; continue; }
+    if (mk === 0xD9 || mk === 0xDA) break;
+    const len = dv.getUint16(p + 2), s = p + 4, e = p + 2 + len;
+    if (mk === 0xE1 && e <= dv.byteLength) {
+      if (ascii(dv, s, 6) === 'Exif\0\0') parseTiff(dv, s + 6, out);
+      else if (ascii(dv, s, 28) === 'http://ns.adobe.com/xap/1.0/') out.xmp += new TextDecoder().decode(new Uint8Array(buf, s + 29, e - s - 29));
+    } else if ([0xC0, 0xC1, 0xC2, 0xC3, 0xC5, 0xC6, 0xC7, 0xC9, 0xCA, 0xCB, 0xCD, 0xCE, 0xCF].includes(mk) && s + 5 <= dv.byteLength) {
+      out.H = dv.getUint16(s + 1); out.W = dv.getUint16(s + 3); break;
+    }
+    p = e;
+  }
+  return out;
+}
+function interpret(raw) {
+  const x = raw.xmp, g = raw.gps, ex = raw.exif, i0 = raw.ifd0;
+  const xv = n => { const r = new RegExp('drone-dji:' + n + '\\s*=\\s*"([^"]*)"').exec(x) || new RegExp('<drone-dji:' + n + '>([^<]*)<').exec(x); return r ? parseFloat(r[1]) : NaN; };
+  const dms = a => Array.isArray(a) && a.length >= 3 ? a[0] + a[1] / 60 + a[2] / 3600 : NaN;
+  let lat = dms(g[2]), lon = dms(g[4]);
+  if (g[1] === 'S') lat = -lat; if (g[3] === 'W') lon = -lon;
+  const xlat = xv('GpsLatitude'), xlon = Number.isFinite(xv('GpsLongitude')) ? xv('GpsLongitude') : xv('GpsLongtitude');
+  if (Number.isFinite(xlat) && Number.isFinite(xlon) && (xlat || xlon)) { lat = xlat; lon = xlon; }
+  if (!(Number.isFinite(lat) && Number.isFinite(lon)) || (lat === 0 && lon === 0)) { lat = NaN; lon = NaN; }
+  let absAlt = xv('AbsoluteAltitude'); if (!Number.isFinite(absAlt) && Number.isFinite(g[6])) absAlt = g[5] === 1 ? -g[6] : g[6];
+  return {
+    make: i0[0x010F] || '', model: i0[0x0110] || '', date: ex[0x9003] || '', lat, lon, absAlt,
+    relAlt: xv('RelativeAltitude'), yaw: xv('GimbalYawDegree'), pitch: xv('GimbalPitchDegree'), roll: xv('GimbalRollDegree'),
+    fyaw: xv('FlightYawDegree'), focal: +ex[0x920A] || NaN, f35: +ex[0xA405] || NaN, fpx: xv('CalibratedFocalLength'), W: raw.W, H: raw.H
+  };
+}
+function baseGsd(m, W, H) {
+  const h = m.relAlt;
+  const f35 = m.f35 > 0 ? m.f35 : 24;
+  const fpx35 = f35 / 43.2666 * Math.hypot(W, H);
+  let fpx = fpx35, src = m.f35 > 0 ? 'Brennweite 35 mm' : 'angenommen 24 mm';
+  if (m.fpx > 0 && Math.abs(m.fpx / fpx35 - 1) < 0.3) { fpx = m.fpx; src = 'kalibrierte Brennweite'; }
+  if (!(h > 2)) return { gsd: NaN, src: 'keine Höhe' };
+  return { gsd: h / fpx, src };
+}
+
+// ---------- Bilder laden
+async function addFiles(list) {
+  const files = [...list].filter(f => /jpe?g$/i.test(f.name) || f.type === 'image/jpeg');
+  if (!files.length) { toast('Bitte JPEG-Dateien wählen (DNG kann der Browser nicht lesen).'); return; }
+  setProg(0, 'Bilder werden gelesen …');
+  let k = 0;
+  for (const file of files) {
+    k++;
+    if (S.images.some(m => m.name === file.name && m.size === file.size)) continue;
+    setProg(k / files.length, `Lese ${file.name} (${k}/${files.length})`);
+    try {
+      let raw = parseJpeg(await file.slice(0, 1 << 20).arrayBuffer());
+      const meta = interpret(raw);
+      const bmp = await createImageBitmap(file);
+      const W = bmp.width, H = bmp.height; bmp.close();
+      const dw = Math.min(DISP_MAX, W), dh = Math.round(H * dw / W);
+      const disp = await createImageBitmap(file, { resizeWidth: dw, resizeHeight: dh, resizeQuality: 'high' });
+      const tc = mkCanvas(104, Math.round(104 * H / W)); tc.getContext('2d').drawImage(disp, 0, 0, tc.width, tc.height);
+      const g = baseGsd(meta, W, H);
+      const warn = [];
+      if (!Number.isFinite(meta.lat)) warn.push('kein GPS');
+      if (!Number.isFinite(meta.relAlt)) warn.push('keine Höhe');
+      if (Number.isFinite(meta.pitch) && Math.abs(meta.pitch + 90) > 3) warn.push(`nicht senkrecht (${fmt(meta.pitch, 1)}°)`);
+      S.images.push({ id: S.nid++, name: file.name, size: file.size, file, W, H, bmp: disp, dsc: dw / W, thumb: tc.toDataURL('image/jpeg', .7),
+        meta, gsd0: g.gsd, gsdSrc: g.src, hasGps: Number.isFinite(meta.lat), warn, kp: null, scanned: false });
+    } catch (e) { console.error(e); toast(`${file.name}: ${e.message || e}`); }
+    await tick();
+  }
+  setProg(null);
+  placeInitial();
+  for (const m of S.images) if (!m.Ts) m.Ts = { ...m.T0 };
+  applyT(); fitView(); refresh();
+}
+function removeImage(id) {
+  const m = imgById(id); if (!m) return;
+  for (const ms of S.measures) ms.pts = ms.pts.map(p => p.i === id ? reanchor(p, id) : p).filter(Boolean);
+  S.measures = S.measures.filter(ms => ms.pts.length >= (ms.type === 'area' ? 3 : ms.type === 'point' ? 1 : 2));
+  S.calibs = S.calibs.filter(c => c.img !== id);
+  S.pairs = S.pairs.filter(p => p.a !== id && p.b !== id);
+  m.bmp.close && m.bmp.close();
+  S.images = S.images.filter(x => x !== m);
+  if (!S.images.length) S.origin = null;
+  applyT(); refresh();
+}
+
+// ---------- Geo / Transformationen
+// Welt: X = Osten (m), Y = Süden (m), Ursprung = mittlere GPS-Position. Bild-T: X = a·un − b·vn + tx, Y = b·un + a·vn + ty, un = (u − W/2)/NORM
+function ll2w(lat, lon) { const o = S.origin; return [(lon - o.lon) * Math.PI / 180 * RE * Math.cos(o.lat * Math.PI / 180), -(lat - o.lat) * Math.PI / 180 * RE]; }
+function w2ll(X, Y) { const o = S.origin; if (!o) return null; return [o.lat - Y / RE * 180 / Math.PI, o.lon + X / (RE * Math.cos(o.lat * Math.PI / 180)) * 180 / Math.PI]; }
+const toW = (m, u, v, T = m.T) => { const un = (u - m.W / 2) / NORM, vn = (v - m.H / 2) / NORM; return [T.a * un - T.b * vn + T.tx, T.b * un + T.a * vn + T.ty]; };
+const toI = (m, X, Y, T = m.T) => { const dx = X - T.tx, dy = Y - T.ty, d = T.a * T.a + T.b * T.b; return [(T.a * dx + T.b * dy) / d * NORM + m.W / 2, (-T.b * dx + T.a * dy) / d * NORM + m.H / 2]; };
+const gsdOf = m => Math.hypot(m.T.a, m.T.b) / NORM;
+function placeInitial() {
+  const g = S.images.filter(m => m.hasGps);
+  if (!S.origin && g.length) S.origin = { lat: g.reduce((s, m) => s + m.meta.lat, 0) / g.length, lon: g.reduce((s, m) => s + m.meta.lon, 0) / g.length };
+  const known = S.images.map(m => m.gsd0).filter(Number.isFinite);
+  const fb = known.length ? median(known) : 0.01;
+  let col = 0;
+  for (const m of S.images) {
+    const s = (Number.isFinite(m.gsd0) ? m.gsd0 : fb * (m.W ? 1 : 1)) * NORM * S.kAlt;
+    const yawOk = Number.isFinite(m.meta.yaw) || Number.isFinite(m.meta.fyaw);
+    const yaw = (Number.isFinite(m.meta.yaw) ? m.meta.yaw : Number.isFinite(m.meta.fyaw) ? m.meta.fyaw : 0) * Math.PI / 180;
+    let tx, ty;
+    if (m.hasGps && S.origin) [tx, ty] = ll2w(m.meta.lat, m.meta.lon);
+    else { tx = col * m.W * s / NORM * 1.05; ty = 0; col++; }
+    m.T0 = { a: s * Math.cos(yaw), b: s * Math.sin(yaw), tx, ty };
+    m.yawOk = yawOk; m.gsdOk = Number.isFinite(m.gsd0);
+  }
+}
+function applyT() { for (const m of S.images) m.T = { ...(m.Ts || m.T0) }; updateGeometry(); }
+
+// ---------- Maßstabserkennung (Farbe + Form + erwartete Länge)
+function buildMask(id, o) {
+  const d = id.data, n = id.width * id.height, m = new Int8Array(n).fill(-1);
+  const fixed = o.hue != null, sMin = o.sMin, vMin = o.vMin * 255;
+  let cnt = 0;
+  for (let p = 0, q = 0; p < n; p++, q += 4) {
+    const r = d[q], g = d[q + 1], b = d[q + 2];
+    const mx = r > g ? (r > b ? r : b) : (g > b ? g : b);
+    if (mx < vMin) continue;
+    const mn = r < g ? (r < b ? r : b) : (g < b ? g : b), df = mx - mn;
+    if (df < sMin * mx || df < 18) continue;
+    let h = mx === r ? (g - b) / df : mx === g ? (b - r) / df + 2 : (r - g) / df + 4;
+    h *= 60; if (h < 0) h += 360;
+    if (fixed) { let dh = Math.abs(h - o.hue); if (dh > 180) dh = 360 - dh; if (dh <= o.tol) { m[p] = 0; cnt++; } }
+    else { m[p] = Math.round(h / 15) % 24; cnt++; }
+  }
+  return { m, cnt, fixed, hue: o.hue };
+}
+function components(mk, w, h) {
+  const { m, cnt, fixed } = mk, n = w * h;
+  const lab = new Int32Array(n).fill(-1), st = new Int32Array(cnt + 1), comps = [];
+  for (let p = 0; p < n; p++) {
+    if (m[p] < 0 || lab[p] >= 0) continue;
+    const id = comps.length, c = { id, n: 0, sx: 0, sy: 0, sxx: 0, syy: 0, sxy: 0, hc: 0, hs: 0, x0: 1e9, y0: 1e9, x1: -1, y1: -1 };
+    let sp = 0; st[sp++] = p; lab[p] = id;
+    while (sp) {
+      const q = st[--sp], x = q % w, y = (q - x) / w, cl = m[q];
+      c.n++; c.sx += x; c.sy += y; c.sxx += x * x; c.syy += y * y; c.sxy += x * y;
+      const hh = (fixed ? mk.hue : cl * 15) * Math.PI / 180; c.hc += Math.cos(hh); c.hs += Math.sin(hh);
+      if (x < c.x0) c.x0 = x; if (x > c.x1) c.x1 = x; if (y < c.y0) c.y0 = y; if (y > c.y1) c.y1 = y;
+      for (let dy = -1; dy <= 1; dy++) {
+        const ny = y + dy; if (ny < 0 || ny >= h) continue;
+        for (let dx = -1; dx <= 1; dx++) {
+          const nx = x + dx; if (nx < 0 || nx >= w || (!dx && !dy)) continue;
+          const r = ny * w + nx, cr = m[r];
+          if (cr < 0 || lab[r] >= 0) continue;
+          if (!fixed) { let dd = Math.abs(cr - cl); if (dd > 12) dd = 24 - dd; if (dd > 1) continue; }
+          lab[r] = id; st[sp++] = r;
+        }
+      }
+    }
+    if (c.n >= 4) geom(c);
+    comps.push(c);
+  }
+  return { lab, comps };
+}
+function geom(c) {
+  const mx = c.sx / c.n, my = c.sy / c.n;
+  const cxx = c.sxx / c.n - mx * mx + 1 / 12, cyy = c.syy / c.n - my * my + 1 / 12, cxy = c.sxy / c.n - mx * my;
+  const tr = cxx + cyy, det = cxx * cyy - cxy * cxy, dsc = Math.sqrt(Math.max(0, tr * tr / 4 - det));
+  const l1 = tr / 2 + dsc, l2 = Math.max(tr / 2 - dsc, 1 / 12), an = 0.5 * Math.atan2(2 * cxy, cxx - cyy);
+  c.g = { mx, my, ex: Math.cos(an), ey: Math.sin(an), len: Math.sqrt(12 * l1), wid: Math.sqrt(12 * l2), hue: (Math.atan2(c.hs, c.hc) * 180 / Math.PI + 360) % 360 };
+  return c.g;
+}
+function merged(list) {
+  const c = { n: 0, sx: 0, sy: 0, sxx: 0, syy: 0, sxy: 0, hc: 0, hs: 0 };
+  for (const k of list) for (const f of ['n', 'sx', 'sy', 'sxx', 'syy', 'sxy', 'hc', 'hs']) c[f] += k[f];
+  return geom(c);
+}
+// Sammelt kollineare Teile gleicher Farbe (gestreifte Maßstäbe) zu einer Gruppe
+function grow(seed, comps, maxLen) {
+  const mem = [seed]; const inG = new Set([seed.id]);
+  let g = seed.g; const gap = Math.max(1.6 * seed.g.len, 5 * seed.g.wid, 6);
+  const ext = () => { let t0 = 1e9, t1 = -1e9; for (const c of mem) { const t = (c.g.mx - g.mx) * g.ex + (c.g.my - g.my) * g.ey, hl = c.g.len / 2 * Math.abs(c.g.ex * g.ex + c.g.ey * g.ey) + c.g.wid / 2 * Math.abs(c.g.ex * g.ey - c.g.ey * g.ex); t0 = Math.min(t0, t - hl); t1 = Math.max(t1, t + hl); } return [t0, t1]; };
+  let [t0, t1] = ext();
+  for (let it = 0; it < 6; it++) {
+    let added = false;
+    for (const c of comps) {
+      if (!c.g || inG.has(c.id) || c.n < Math.max(3, 0.08 * seed.n)) continue;
+      if (hueD(c.g.hue, seed.g.hue) > 25 || c.g.wid > 2.2 * seed.g.wid + 1) continue;
+      const dx = c.g.mx - g.mx, dy = c.g.my - g.my, al = dx * g.ex + dy * g.ey, pe = Math.abs(-dx * g.ey + dy * g.ex);
+      if (pe > Math.max(2, 0.9 * seed.g.wid)) continue;
+      if (c.g.len > 2.5 * c.g.wid && Math.abs(c.g.ex * g.ey - c.g.ey * g.ex) > 0.26) continue;
+      const hl = c.g.len / 2;
+      if (al - hl > t1 + gap || al + hl < t0 - gap) continue;
+      if (maxLen && Math.max(t1, al + hl) - Math.min(t0, al - hl) > maxLen) continue;
+      mem.push(c); inG.add(c.id); added = true;
+    }
+    if (!added) break;
+    g = merged(mem); g.wid = seed.g.wid; [t0, t1] = ext();
+  }
+  const n = mem.reduce((s, c) => s + c.n, 0);
+  return { mem, inG, g, t0, t1, len: t1 - t0, wid: seed.g.wid, n, hue: seed.g.hue };
+}
+function scanBars(id, o) {
+  const w = id.width, h = id.height;
+  const mk = buildMask(id, { hue: o.hue, tol: 24, sMin: 0.38, vMin: 0.22 });
+  if (!mk.cnt) return [];
+  const { comps } = components(mk, w, h);
+  const seeds = comps.filter(c => c.g && c.n >= 6 && c.g.len >= 2.2 * c.g.wid).sort((a, b) => b.n - a.n).slice(0, 400);
+  const used = new Set(), out = [];
+  for (const sd of seeds) {
+    if (used.has(sd.id)) continue;
+    const gr = grow(sd, comps, o.expPx ? o.expPx * 1.7 : 0);
+    const elong = gr.len / Math.max(1, gr.wid), fill = gr.n / Math.max(1, gr.len * gr.wid);
+    if (elong < 6 || fill < 0.3 || gr.len < 25) continue;
+    let sc = Math.min(1, elong / 12) * Math.min(1, fill / 0.85);
+    if (o.expPx) { const r = gr.len / o.expPx; if (r < 0.6 || r > 1.65) continue; sc *= Math.exp(-Math.abs(Math.log(r)) * 3); }
+    else sc *= Math.min(1, gr.len / 120);
+    if (o.hue != null) sc *= 1.1;
+    for (const c of gr.mem) used.add(c.id);
+    const g = gr.g;
+    out.push({ p1: [g.mx + g.ex * gr.t0, g.my + g.ey * gr.t0], p2: [g.mx + g.ex * gr.t1, g.my + g.ey * gr.t1], len: gr.len, wid: gr.wid, hue: gr.hue, score: sc, seed: [sd.g.mx, sd.g.my] });
+  }
+  return out.filter(c => c.score > 0.22).sort((a, b) => b.score - a.score);
+}
+// Präzise Vermessung in Vollauflösung: Achse aus Momenten, Enden aus dem Längsprofil (subpixel)
+function detectBar(id, o) {
+  const w = id.width, h = id.height;
+  const mk = buildMask(id, { hue: o.hue, tol: o.tol, sMin: o.sMin || 0.28, vMin: 0.14 });
+  const { lab, comps } = components(mk, w, h);
+  const sid = nearestLabel(lab, w, h, o.seed, 25);
+  if (sid < 0 || !comps[sid].g) return null;
+  const seed = comps[sid];
+  if (o.single) return { c: [seed.g.mx + 0.5, seed.g.my + 0.5], n: seed.n, lab, inG: new Set([sid]), touches: seed.x0 <= 0 || seed.y0 <= 0 || seed.x1 >= w - 1 || seed.y1 >= h - 1 };
+  const gr = grow(seed, comps, o.maxLen || 0), g = gr.g;
+  const pad = 6, tS = Math.floor(gr.t0) - pad, nb = Math.ceil(gr.t1) - tS + pad + 1;
+  if (nb <= 2 || nb > 40000) return null;
+  const hist = new Float64Array(nb), half = Math.max(1.5, gr.wid * 0.9);
+  let bx0 = w, by0 = h, bx1 = 0, by1 = 0;
+  for (const c of gr.mem) { bx0 = Math.min(bx0, c.x0); by0 = Math.min(by0, c.y0); bx1 = Math.max(bx1, c.x1); by1 = Math.max(by1, c.y1); }
+  for (let y = by0; y <= by1; y++) for (let x = bx0; x <= bx1; x++) {
+    const l = lab[y * w + x]; if (l < 0 || !gr.inG.has(l)) continue;
+    const dx = x - g.mx, dy = y - g.my;
+    if (Math.abs(-dx * g.ey + dy * g.ex) > half) continue;
+    const b = Math.floor(dx * g.ex + dy * g.ey + 0.5) - tS; if (b >= 0 && b < nb) hist[b]++;
+  }
+  const nz = [...hist].filter(v => v > 0), md = median(nz);
+  if (!(md > 0)) return null;
+  let i0 = 0; while (i0 < nb && hist[i0] < 0.35 * md) i0++;
+  let i1 = nb - 1; while (i1 > i0 && hist[i1] < 0.35 * md) i1--;
+  const ta = tS + i0 - 0.5 + (1 - Math.min(1, hist[i0] / md)), tb = tS + i1 + 0.5 - (1 - Math.min(1, hist[i1] / md));
+  return { p1: [g.mx + g.ex * ta + 0.5, g.my + g.ey * ta + 0.5], p2: [g.mx + g.ex * tb + 0.5, g.my + g.ey * tb + 0.5], len: tb - ta, wid: gr.wid, hue: gr.hue,
+    lab, inG: gr.inG, touches: bx0 <= 0 || by0 <= 0 || bx1 >= w - 1 || by1 >= h - 1, parts: gr.mem.length };
+}
+function nearestLabel(lab, w, h, s, r) {
+  const sx = Math.round(s[0]), sy = Math.round(s[1]);
+  let best = -1, bd = 1e9;
+  for (let y = Math.max(0, sy - r); y <= Math.min(h - 1, sy + r); y++) for (let x = Math.max(0, sx - r); x <= Math.min(w - 1, sx + r); x++) {
+    const l = lab[y * w + x]; if (l < 0) continue; const d = (x - sx) ** 2 + (y - sy) ** 2; if (d < bd) { bd = d; best = l; }
+  }
+  return best;
+}
+function seedHue(id, x, y) {
+  let hc = 0, hs = 0, ss = 0, n = 0; const d = id.data;
+  for (let yy = Math.round(y) - 2; yy <= Math.round(y) + 2; yy++) for (let xx = Math.round(x) - 2; xx <= Math.round(x) + 2; xx++) {
+    if (xx < 0 || yy < 0 || xx >= id.width || yy >= id.height) continue;
+    const q = (yy * id.width + xx) * 4, r = d[q], g = d[q + 1], b = d[q + 2], mx = Math.max(r, g, b), mn = Math.min(r, g, b), df = mx - mn;
+    if (!df) continue;
+    let hh = mx === r ? (g - b) / df : mx === g ? (b - r) / df + 2 : (r - g) / df + 4; hh = (hh * 60 + 360) % 360;
+    const s = df / mx; hc += Math.cos(hh * Math.PI / 180) * s; hs += Math.sin(hh * Math.PI / 180) * s; ss += s; n++;
+  }
+  return { hue: (Math.atan2(hs, hc) * 180 / Math.PI + 360) % 360, sat: n ? ss / n : 0 };
+}
+function barHue() { const v = $('#barColor').value; if (v === 'auto') return S.learnedHue; if (v === 'custom') return hexHue($('#barCustom').value); return +v; }
+function hexHue(hex) { const r = parseInt(hex.slice(1, 3), 16), g = parseInt(hex.slice(3, 5), 16), b = parseInt(hex.slice(5, 7), 16); const mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn; if (!d) return 0; let h = mx === r ? (g - b) / d : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; return (h * 60 + 360) % 360; }
+function barLen() { const v = parseFloat(String($('#barLen').value).replace(',', '.')); return v > 0 ? v : NaN; }
+
+async function scanImage(m) {
+  const L = barLen();
+  const full = await createImageBitmap(m.file);
+  const sw = Math.min(m.W, SCAN_W), sh = Math.round(m.H * sw / m.W), r = sw / m.W;
+  const c = mkCanvas(sw, sh), cx = c.getContext('2d', { willReadFrequently: true });
+  cx.drawImage(full, 0, 0, sw, sh);
+  const expPx = Number.isFinite(m.gsd0) ? L / (m.gsd0 * S.kAlt) * r : 0;
+  let cands = scanBars(cx.getImageData(0, 0, sw, sh), { hue: barHue(), expPx });
+  c.width = c.height = 1;
+  const found = [];
+  for (const cd of cands.slice(0, 3)) {
+    if (found.some(f => Math.hypot((f.p1[0] + f.p2[0]) / 2 - (cd.p1[0] + cd.p2[0]) / 2 / r, (f.p1[1] + f.p2[1]) / 2 - (cd.p1[1] + cd.p2[1]) / 2 / r) < cd.len / r)) continue;
+    if (found.length && cd.score < 0.5) continue;
+    const q1 = [cd.p1[0] / r, cd.p1[1] / r], q2 = [cd.p2[0] / r, cd.p2[1] / r], Lp = cd.len / r, mg = 0.3 * Lp + 40;
+    const sx = Math.max(0, Math.floor(Math.min(q1[0], q2[0]) - mg)), sy = Math.max(0, Math.floor(Math.min(q1[1], q2[1]) - mg));
+    const ex = Math.min(m.W, Math.ceil(Math.max(q1[0], q2[0]) + mg)), ey = Math.min(m.H, Math.ceil(Math.max(q1[1], q2[1]) + mg));
+    const cw = ex - sx, ch = ey - sy;
+    const cc = mkCanvas(cw, ch), ccx = cc.getContext('2d', { willReadFrequently: true });
+    ccx.drawImage(full, sx, sy, cw, ch, 0, 0, cw, ch);
+    const id = ccx.getImageData(0, 0, cw, ch);
+    const det = detectBar(id, { seed: [cd.seed[0] / r - sx, cd.seed[1] / r - sy], hue: cd.hue, tol: 22, maxLen: Lp * 1.35 });
+    let p1, p2, sig = 0.6, how = 'auto';
+    if (det && det.len > 0.85 * Lp && det.len < 1.2 * Lp) { p1 = [det.p1[0] + sx, det.p1[1] + sy]; p2 = [det.p2[0] + sx, det.p2[1] + sy]; }
+    else { p1 = q1; p2 = q2; sig = 1 / r; how = 'auto (grob)'; }
+    found.push({ id: S.nid++, img: m.id, p1, p2, L, useG: true, method: how, sigPx: sig, on: true, hue: cd.hue, score: cd.score, thumb: calThumb(cc, [p1[0] - sx, p1[1] - sy], [p2[0] - sx, p2[1] - sy]) });
+    if (barHue() == null && $('#barColor').value === 'auto' && cd.score > 0.5) S.learnedHue = cd.hue;
+  }
+  full.close();
+  return found;
+}
+function calThumb(src, p1, p2) {
+  const t = mkCanvas(128, 128), x = t.getContext('2d');
+  const cx = (p1[0] + p2[0]) / 2, cy = (p1[1] + p2[1]) / 2, L = Math.hypot(p2[0] - p1[0], p2[1] - p1[1]) * 1.25 + 20, sc = 128 / L;
+  x.fillStyle = '#000'; x.fillRect(0, 0, 128, 128);
+  x.drawImage(src, cx - L / 2, cy - L / 2, L, L, 0, 0, 128, 128);
+  const P = p => [(p[0] - cx) * sc + 64, (p[1] - cy) * sc + 64];
+  x.strokeStyle = '#00e5ff'; x.lineWidth = 2; x.beginPath(); x.moveTo(...P(p1)); x.lineTo(...P(p2)); x.stroke();
+  for (const p of [P(p1), P(p2)]) { x.beginPath(); x.arc(p[0], p[1], 5, 0, 7); x.stroke(); }
+  return t.toDataURL('image/jpeg', .8);
+}
+
+// ---------- OpenCV (Bildmerkmale)
+let cvP = null;
+function loadCV() {
+  if (cvP) return cvP;
+  cvP = new Promise((res, rej) => {
+    let k = 0;
+    const ready = () => window.cv && typeof window.cv.ORB === 'function' && typeof window.cv.Mat === 'function';
+    const wait = () => {
+      const t0 = Date.now();
+      const iv = setInterval(() => {
+        if (window.cv && typeof window.cv.then === 'function' && !ready() && !window.cv.__h) { window.cv.__h = 1; window.cv.then(m => { if (m && m.ORB) window.cv = m; }); }
+        if (ready()) { clearInterval(iv); res(window.cv); }
+        else if (Date.now() - t0 > 90000) { clearInterval(iv); rej(new Error('Zeitüberschreitung')); }
+      }, 100);
+    };
+    const next = () => {
+      if (k >= CV_URLS.length) { rej(new Error('OpenCV nicht erreichbar')); return; }
+      const sc = document.createElement('script'); sc.src = CV_URLS[k++]; sc.async = true;
+      sc.onload = wait; sc.onerror = () => { sc.remove(); next(); };
+      document.head.appendChild(sc);
+    };
+    if (ready()) res(window.cv); else next();
+  });
+  cvP.catch(() => { cvP = null; });
+  return cvP;
+}
+function computeFeatures(m) {
+  const cv = window.cv;
+  const mw = Math.min(MATCH_W, m.bmp.width), mh = Math.round(m.bmp.height * mw / m.bmp.width), mr = mw / m.W;
+  const c = mkCanvas(mw, mh), x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(m.bmp, 0, 0, mw, mh);
+  const src = cv.matFromImageData(x.getImageData(0, 0, mw, mh)), gray = new cv.Mat();
+  cv.cvtColor(src, gray, cv.COLOR_RGBA2GRAY); src.delete();
+  try { const cl = new cv.CLAHE(2.0, new cv.Size(8, 8)); cl.apply(gray, gray); cl.delete(); } catch (e) { /* optional */ }
+  const GX = 4, GY = 3, M = 36, orb = new cv.ORB(450); orb.setFastThreshold(8);
+  const pts = [], des = [];
+  for (let ty = 0; ty < GY; ty++) for (let tx = 0; tx < GX; tx++) {
+    const x0 = Math.floor(tx * mw / GX), x1 = Math.floor((tx + 1) * mw / GX), y0 = Math.floor(ty * mh / GY), y1 = Math.floor((ty + 1) * mh / GY);
+    const rx0 = Math.max(0, x0 - M), ry0 = Math.max(0, y0 - M), rx1 = Math.min(mw, x1 + M), ry1 = Math.min(mh, y1 + M);
+    const roi = gray.roi(new cv.Rect(rx0, ry0, rx1 - rx0, ry1 - ry0)), kp = new cv.KeyPointVector(), d = new cv.Mat(), none = new cv.Mat();
+    orb.detectAndCompute(roi, none, kp, d);
+    for (let k = 0; k < kp.size(); k++) {
+      const p = kp.get(k).pt, X = p.x + rx0, Y = p.y + ry0;
+      if (X < x0 || X >= x1 || Y < y0 || Y >= y1) continue;
+      pts.push(X / mr, Y / mr); des.push(d.data.slice(k * 32, k * 32 + 32));
+    }
+    roi.delete(); kp.delete(); d.delete(); none.delete();
+  }
+  orb.delete(); gray.delete();
+  m.nkp = des.length; m.kp = Float32Array.from(pts);
+  m.desc = new Uint8Array(m.nkp * 32); des.forEach((d, i) => m.desc.set(d, i * 32));
+  m.mr = mr;
+}
+function matchPair(A, B) {
+  const cv = window.cv;
+  if (A.nkp < 10 || B.nkp < 10) return null;
+  const dA = cv.matFromArray(A.nkp, 32, cv.CV_8U, A.desc), dB = cv.matFromArray(B.nkp, 32, cv.CV_8U, B.desc);
+  const bf = new cv.BFMatcher(cv.NORM_HAMMING, false), mv = new cv.DMatchVectorVector();
+  bf.knnMatch(dA, dB, mv, 2);
+  const P = [], Q = [];
+  for (let i = 0; i < mv.size(); i++) {
+    const mm = mv.get(i);
+    if (mm.size() >= 2) { const m0 = mm.get(0), m1 = mm.get(1); if (m0.distance < 0.8 * m1.distance) { P.push(A.kp[2 * m0.queryIdx], A.kp[2 * m0.queryIdx + 1]); Q.push(B.kp[2 * m0.trainIdx], B.kp[2 * m0.trainIdx + 1]); } }
+    mm.delete();
+  }
+  dA.delete(); dB.delete(); bf.delete(); mv.delete();
+  const thr = 3.2 / Math.min(A.mr, B.mr);
+  const r = ransacSim(P, Q, thr);
+  if (!r || r.inl.length < 15) return null;
+  // Plausibilität gegen GPS / EXIF-Maßstab
+  const sc = Math.hypot(r.sr, r.si), exp = gsdOf(A) / gsdOf(B);
+  if (A.gsdOk && B.gsdOk && (sc / exp < 0.7 || sc / exp > 1.43)) return null;
+  if (A.hasGps && B.hasGps) {
+    const cx = A.W / 2, cy = A.H / 2, px = r.sr * cx - r.si * cy + r.tx - B.W / 2, py = r.si * cx + r.sr * cy + r.ty - B.H / 2;
+    const dEst = Math.hypot(px, py) * gsdOf(B), dG = Math.hypot(A.T0.tx - B.T0.tx, A.T0.ty - B.T0.ty);
+    if (Math.abs(dEst - dG) > 20) return null;
+  }
+  // gleichmäßig verteilte Verknüpfungspunkte auswählen
+  const cell = new Map(), Pi = [], Qi = [];
+  for (const k of r.inl) {
+    const key = Math.floor(P[2 * k] / A.W * 10) + ',' + Math.floor(P[2 * k + 1] / A.H * 10), c = cell.get(key) || 0;
+    if (c >= 2) continue; cell.set(key, c + 1); Pi.push(P[2 * k], P[2 * k + 1]); Qi.push(Q[2 * k], Q[2 * k + 1]);
+  }
+  return { a: A.id, b: B.id, P: Pi, Q: Qi, n: r.inl.length };
+}
+function fitSim(P, Q, idx) {
+  let n = idx.length, mx = 0, my = 0, nx = 0, ny = 0;
+  for (const k of idx) { mx += P[2 * k]; my += P[2 * k + 1]; nx += Q[2 * k]; ny += Q[2 * k + 1]; }
+  mx /= n; my /= n; nx /= n; ny /= n;
+  let a = 0, b = 0, d = 0;
+  for (const k of idx) { const px = P[2 * k] - mx, py = P[2 * k + 1] - my, qx = Q[2 * k] - nx, qy = Q[2 * k + 1] - ny; a += px * qx + py * qy; b += px * qy - py * qx; d += px * px + py * py; }
+  const sr = a / d, si = b / d;
+  return { sr, si, tx: nx - (sr * mx - si * my), ty: ny - (si * mx + sr * my) };
+}
+function inliers(P, Q, t, thr) { const o = [], t2 = thr * thr; for (let k = 0; k < P.length / 2; k++) { const x = t.sr * P[2 * k] - t.si * P[2 * k + 1] + t.tx - Q[2 * k], y = t.si * P[2 * k] + t.sr * P[2 * k + 1] + t.ty - Q[2 * k + 1]; if (x * x + y * y < t2) o.push(k); } return o; }
+function ransacSim(P, Q, thr) {
+  const n = P.length / 2; if (n < 10) return null;
+  let best = null, bn = 0;
+  for (let it = 0; it < 1500; it++) {
+    const i = (Math.random() * n) | 0, j = (Math.random() * n) | 0; if (i === j) continue;
+    const px = P[2 * j] - P[2 * i], py = P[2 * j + 1] - P[2 * i + 1], qx = Q[2 * j] - Q[2 * i], qy = Q[2 * j + 1] - Q[2 * i + 1], d = px * px + py * py;
+    if (d < 2500) continue;
+    const sr = (qx * px + qy * py) / d, si = (qy * px - qx * py) / d;
+    const t = { sr, si, tx: Q[2 * i] - (sr * P[2 * i] - si * P[2 * i + 1]), ty: Q[2 * i + 1] - (si * P[2 * i] + sr * P[2 * i + 1]) };
+    const c = inliers(P, Q, t, thr).length; if (c > bn) { bn = c; best = t; }
+  }
+  if (!best || bn < 8) return null;
+  let inl = inliers(P, Q, best, thr), t = best;
+  for (let k = 0; k < 3; k++) { t = fitSim(P, Q, inl); inl = inliers(P, Q, t, thr); if (inl.length < 8) return null; }
+  return { ...t, inl };
+}
+
+// ---------- Ausgleichsrechnung (Ähnlichkeitstransformation je Bild, linear, mit Maßstabsbedingungen)
+function cholSolve(A, b, n) {
+  for (let j = 0; j < n; j++) {
+    let s = A[j * n + j]; for (let k = 0; k < j; k++) s -= A[j * n + k] ** 2;
+    const d = Math.sqrt(Math.max(s, 1e-12)); A[j * n + j] = d;
+    for (let i = j + 1; i < n; i++) { let t = A[i * n + j]; for (let k = 0; k < j; k++) t -= A[i * n + k] * A[j * n + k]; A[i * n + j] = t / d; }
+  }
+  const y = new Float64Array(n);
+  for (let i = 0; i < n; i++) { let t = b[i]; for (let k = 0; k < i; k++) t -= A[i * n + k] * y[k]; y[i] = t / A[i * n + i]; }
+  for (let i = n - 1; i >= 0; i--) { let t = y[i]; for (let k = i + 1; k < n; k++) t -= A[k * n + i] * y[k]; y[i] = t / A[i * n + i]; }
+  return y;
+}
+const calLen = c => c.useG ? barLen() : c.L;
+function solve() {
+  const ims = S.images, N = ims.length; if (!N) return;
+  const idx = new Map(ims.map((m, k) => [m.id, k]));
+  const anyGps = ims.some(m => m.hasGps);
+  const cals = S.calibs.filter(c => c.on && idx.has(c.img) && calLen(c) > 0);
+  let cur = ims.map(m => ({ ...m.T0 }));
+  for (let it = 0; it < 4; it++) {
+    const M = 4 * N, A = new Float64Array(M * M), B = new Float64Array(M);
+    const add = (ix, cf, y, w) => { for (let p = 0; p < ix.length; p++) { const wp = w * cf[p]; B[ix[p]] += wp * y; for (let q = 0; q < ix.length; q++) A[ix[p] * M + ix[q]] += wp * cf[q]; } };
+    for (const pr of S.pairs) {
+      if (pr.off) continue;
+      const i = idx.get(pr.a), j = idx.get(pr.b); if (i == null || j == null) continue;
+      const Ai = ims[i], Bj = ims[j];
+      const g = (Math.hypot(cur[i].a, cur[i].b) + Math.hypot(cur[j].a, cur[j].b)) / 2 / NORM;
+      const sp = 0.9 / Math.min(Ai.mr || 0.2, Bj.mr || 0.2) * g, w = 1 / (sp * sp);
+      for (let k = 0; k < pr.P.length / 2; k++) {
+        const ui = (pr.P[2 * k] - Ai.W / 2) / NORM, vi = (pr.P[2 * k + 1] - Ai.H / 2) / NORM, uj = (pr.Q[2 * k] - Bj.W / 2) / NORM, vj = (pr.Q[2 * k + 1] - Bj.H / 2) / NORM;
+        add([4 * i, 4 * i + 1, 4 * i + 2, 4 * j, 4 * j + 1, 4 * j + 2], [ui, -vi, 1, -uj, vj, -1], 0, w);
+        add([4 * i, 4 * i + 1, 4 * i + 3, 4 * j, 4 * j + 1, 4 * j + 3], [vi, ui, 1, -vj, -uj, -1], 0, w);
+      }
+    }
+    ims.forEach((m, k) => {
+      const t0 = m.T0, c = cur[k], s0 = Math.hypot(t0.a, t0.b), th0 = Math.atan2(t0.b, t0.a);
+      const sc = Math.hypot(c.a, c.b), ph = Math.atan2(c.b, c.a), ux = c.a / sc, uy = c.b / sc;
+      add([4 * k, 4 * k + 1], [ux, uy], s0, 1 / (((m.gsdOk ? SIG_SCALE : 0.5) * s0) ** 2));
+      const anchor = !anyGps && k === 0;
+      const sr = anchor ? 1e-4 : m.yawOk ? SIG_ROT : Math.PI;
+      add([4 * k, 4 * k + 1], [-uy / sc, ux / sc], wrapA(th0 - ph), 1 / sr ** 2);
+      const st = m.hasGps ? SIG_GPS : anchor ? 1e-3 : 1e4;
+      add([4 * k + 2], [1], t0.tx, 1 / st ** 2); add([4 * k + 3], [1], t0.ty, 1 / st ** 2);
+    });
+    // Maßstab: |T| = L / Pixellänge · NORM  (harte Bedingung über kleine Standardabweichung)
+    for (const c of cals) {
+      const k = idx.get(c.img), lp = Math.hypot(c.p2[0] - c.p1[0], c.p2[1] - c.p1[1]); if (lp < 5) continue;
+      const sb = calLen(c) / lp * NORM, sd = sb * Math.SQRT2 * c.sigPx / lp, cc = cur[k], sc = Math.hypot(cc.a, cc.b);
+      add([4 * k, 4 * k + 1], [cc.a / sc, cc.b / sc], sb, 1 / sd ** 2);
+    }
+    const x = cholSolve(A, B, M);
+    cur = ims.map((m, k) => ({ a: x[4 * k], b: x[4 * k + 1], tx: x[4 * k + 2], ty: x[4 * k + 3] }));
+  }
+  ims.forEach((m, k) => m.Ts = cur[k]);
+}
+function pairResiduals() {
+  for (const pr of S.pairs) {
+    const A = imgById(pr.a), B = imgById(pr.b); let s = 0, n = 0;
+    for (let k = 0; k < pr.P.length / 2; k++) { const p = toW(A, pr.P[2 * k], pr.P[2 * k + 1], A.Ts), q = toW(B, pr.Q[2 * k], pr.Q[2 * k + 1], B.Ts); s += (p[0] - q[0]) ** 2 + (p[1] - q[1]) ** 2; n++; }
+    pr.rms = n ? Math.sqrt(s / n) : NaN;
+  }
+}
+function components2() {
+  const par = new Map(S.images.map(m => [m.id, m.id]));
+  const f = x => { while (par.get(x) !== x) { par.set(x, par.get(par.get(x))); x = par.get(x); } return x; };
+  for (const p of S.pairs) if (!p.off) par.set(f(p.a), f(p.b));
+  S.comp = {}; for (const m of S.images) S.comp[m.id] = f(m.id);
+}
+// EXIF-Höhe anhand der Maßstäbe korrigieren und unplausible Funde aussortieren
+function calibrateAltitude() {
+  const ks = [];
+  for (const c of S.calibs) {
+    const m = imgById(c.img); if (!m || !m.gsdOk) continue;
+    const lp = Math.hypot(c.p2[0] - c.p1[0], c.p2[1] - c.p1[1]); c.k = calLen(c) / lp / m.gsd0;
+    if (c.on) ks.push(c.k);
+  }
+  const md = median(ks);
+  if (Number.isFinite(md)) {
+    for (const c of S.calibs) if (c.method.startsWith('auto') && c.on && !c.userSet && Number.isFinite(c.k) && ks.length >= 3 && Math.abs(c.k / md - 1) > 0.06) { c.on = false; c.reject = 'weicht von den anderen Maßstäben ab'; }
+    const kk = median(S.calibs.filter(c => c.on && Number.isFinite(c.k)).map(c => c.k));
+    S.kAlt = Number.isFinite(kk) ? kk : 1;
+  } else S.kAlt = 1;
+}
+
+// ---------- Ablauf "Auswerten"
+async function evaluate() {
+  if (S.busy || !S.images.length) return;
+  const L = barLen();
+  if (!(L > 0)) { toast('Bitte zuerst die tatsächliche Länge des Maßstabs eingeben.'); $('#barLen').focus(); return; }
+  S.busy = true; refresh();
+  try {
+    const key = `${$('#barColor').value}|${$('#barCustom').value}|${L}`;
+    if (key !== S.scanKey) { S.images.forEach(m => m.scanned = false); S.calibs = S.calibs.filter(c => !c.method.startsWith('auto')); if ($('#barColor').value === 'auto') S.learnedHue = null; S.scanKey = key; }
+    S.kAlt = 1;
+    let k = 0;
+    for (const m of S.images) {
+      k++;
+      if (m.scanned) continue;
+      setProg(k / S.images.length * 0.35, `Suche Maßstab in ${m.name} (${k}/${S.images.length})`);
+      await tick();
+      try { S.calibs.push(...await scanImage(m)); } catch (e) { console.error(e); }
+      m.scanned = true;
+    }
+    calibrateAltitude();
+    placeInitial();
+    S.pairs = [];
+    let cvOk = S.images.length > 1;
+    if (cvOk) {
+      setProg(0.36, 'Lade Bildverarbeitung (OpenCV, ca. 10 MB) …');
+      try { await loadCV(); } catch (e) { cvOk = false; toast('OpenCV konnte nicht geladen werden – Bilder werden nur per GPS platziert (ungenauer).', 7000); }
+    }
+    if (cvOk) {
+      for (const m of S.images) m.T = { ...m.T0 };
+      k = 0;
+      for (const m of S.images) { k++; if (!m.kp) { setProg(0.36 + 0.24 * k / S.images.length, `Bildmerkmale ${k}/${S.images.length}`); await tick(); computeFeatures(m); } }
+      const cand = [];
+      for (let i = 0; i < S.images.length; i++) for (let j = i + 1; j < S.images.length; j++) {
+        const A = S.images[i], B = S.images[j];
+        if (A.hasGps && B.hasGps) { const dg = Math.hypot(A.T0.tx - B.T0.tx, A.T0.ty - B.T0.ty), r = Math.max(gsdOf(A) * Math.hypot(A.W, A.H), gsdOf(B) * Math.hypot(B.W, B.H)); if (dg > r * 1.0 + 10) continue; }
+        cand.push([A, B]);
+      }
+      k = 0;
+      for (const [A, B] of cand) { k++; if (k % 2 === 0 || k === cand.length) { setProg(0.6 + 0.35 * k / cand.length, `Verknüpfe Bildpaare ${k}/${cand.length}`); await tick(); } const p = matchPair(A, B); if (p) S.pairs.push(p); }
+    }
+    setProg(0.97, 'Ausgleichsrechnung …'); await tick();
+    solve(); pairResiduals();
+    const bad = S.pairs.filter(p => p.rms > 0.4);
+    if (bad.length) { bad.forEach(p => p.off = true); solve(); pairResiduals(); }
+    components2(); applyT();
+    const nb = S.calibs.filter(c => c.on).length;
+    const withBar = new Set(S.calibs.map(c => c.img)).size;
+    if (!nb) showAlert(`In keinem der ${S.images.length} Bilder wurde ein farbiger Maßstab von ${fmt(L, 2)} m gefunden. Ohne Maßstab bleibt das Messen gesperrt. Setzen Sie ihn von Hand: Werkzeug wählen, auf den Maßstab im Bild klicken, dann Anfang und Ende markieren.`);
+    else if (withBar < S.images.length && S.images.length > 1) hideAlert();
+    toast(nb ? `${nb} Maßstab${nb > 1 ? 'funde' : 'fund'} registriert, ${S.pairs.filter(p => !p.off).length} Bildpaare verknüpft.` : 'Kein Maßstab gefunden. Bitte Farbe wählen oder den Maßstab mit dem Werkzeug „M“ im Bild anklicken.', 7000);
+  } catch (e) { console.error(e); toast('Fehler bei der Auswertung: ' + (e.message || e), 8000); }
+  S.busy = false; setProg(null); refresh(); draw();
+}
+function showAlert(t) { $('#alP').textContent = t; $('#alert').hidden = false; }
+function hideAlert() { $('#alert').hidden = true; }
+$('#alMan').onclick = () => { hideAlert(); setTool('calib'); toast('Jetzt auf den Maßstab im Luftbild klicken. Danach Anfang und Ende in der Vollauflösung markieren.', 7000); };
+$('#alCol').onclick = () => { hideAlert(); $('#barColor').focus(); $('#barColor').scrollIntoView({ block: 'center' }); };
+$('#alX').onclick = hideAlert;
+function resolveOnly() { calibrateAltitude(); placeInitial(); solve(); pairResiduals(); components2(); applyT(); refresh(); draw(); }
+
+// ---------- Geometrie: Bildumrisse, Nahtlinien (Voronoi nach Bildmitte)
+function updateGeometry() {
+  for (const m of S.images) { m.fp = [[0, 0], [m.W, 0], [m.W, m.H], [0, m.H]].map(p => toW(m, p[0], p[1])); m.c = toW(m, m.W / 2, m.H / 2); m.diag = gsdOf(m) * Math.hypot(m.W, m.H); }
+  for (const m of S.images) {
+    let poly = m.fp;
+    for (const o of S.images) {
+      if (o === m || Math.hypot(o.c[0] - m.c[0], o.c[1] - m.c[1]) > (m.diag + o.diag) / 2) continue;
+      const nx = o.c[0] - m.c[0], ny = o.c[1] - m.c[1], mx = (o.c[0] + m.c[0]) / 2, my = (o.c[1] + m.c[1]) / 2;
+      poly = clipHalf(poly, p => (p[0] - mx) * nx + (p[1] - my) * ny);
+      if (!poly.length) break;
+    }
+    m.cell = poly;
+  }
+}
+function clipHalf(poly, f) {
+  const out = [];
+  for (let i = 0; i < poly.length; i++) {
+    const a = poly[i], b = poly[(i + 1) % poly.length], fa = f(a), fb = f(b);
+    if (fa <= 0) out.push(a);
+    if ((fa <= 0) !== (fb <= 0)) { const t = fa / (fa - fb); out.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]); }
+  }
+  return out;
+}
+function inPoly(p, poly) { let c = false; for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) { const a = poly[i], b = poly[j]; if ((a[1] > p[1]) !== (b[1] > p[1]) && p[0] < (b[0] - a[0]) * (p[1] - a[1]) / (b[1] - a[1]) + a[0]) c = !c; } return c; }
+function imageAt(X, Y) {
+  let best = null, bd = 1e18;
+  for (const m of S.images) if (m.cell && m.cell.length && inPoly([X, Y], m.cell)) return m;
+  for (const m of S.images) { const d = (m.c[0] - X) ** 2 + (m.c[1] - Y) ** 2, inside = inPoly([X, Y], m.fp); if ((inside ? d : d + 1e12) < bd) { bd = inside ? d : d + 1e12; best = m; } }
+  return best;
+}
+
+// ---------- Zeichnen
+const cvs = $('#map'), ctx = cvs.getContext('2d');
+let dpr = 1, CW = 0, CH = 0, rq = false;
+function draw() { if (!rq) { rq = true; requestAnimationFrame(() => { rq = false; render(); }); } }
+const w2s = (X, Y) => [(X - S.view.cx) * S.view.z + CW / 2, (Y - S.view.cy) * S.view.z + CH / 2];
+const s2w = (x, y) => [(x - CW / 2) / S.view.z + S.view.cx, (y - CH / 2) / S.view.z + S.view.cy];
+function setImgTf(m) {
+  const T = m.T, z = S.view.z, k = z / (NORM * m.dsc);
+  const ox = T.tx - T.a * m.W / (2 * NORM) + T.b * m.H / (2 * NORM), oy = T.ty - T.b * m.W / (2 * NORM) - T.a * m.H / (2 * NORM);
+  ctx.setTransform(dpr * k * T.a, dpr * k * T.b, -dpr * k * T.b, dpr * k * T.a, dpr * ((ox - S.view.cx) * z + CW / 2), dpr * ((oy - S.view.cy) * z + CH / 2));
+}
+function polyPath(pts) { ctx.beginPath(); pts.forEach((p, i) => { const s = w2s(p[0], p[1]); i ? ctx.lineTo(s[0], s[1]) : ctx.moveTo(s[0], s[1]); }); ctx.closePath(); }
+function render() {
+  ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = '#1c2227'; ctx.fillRect(0, 0, cvs.width, cvs.height);
+  ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
+  const ims = S.images;
+  for (const m of ims) { setImgTf(m); ctx.drawImage(m.bmp, 0, 0); }
+  if (S.seams) for (const m of ims) {
+    if (!m.cell || m.cell.length < 3) continue;
+    ctx.save(); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); polyPath(m.cell); ctx.clip(); setImgTf(m); ctx.drawImage(m.bmp, 0, 0); ctx.restore();
+  }
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  if (S.outlines) { ctx.lineWidth = 1.5; for (const m of ims) { ctx.strokeStyle = m.id === S.hover ? '#ffffff' : 'rgba(255,255,255,.45)'; polyPath(m.fp); ctx.stroke(); } }
+  else if (S.hover) { const m = imgById(S.hover); if (m) { ctx.lineWidth = 2; ctx.strokeStyle = '#fff'; polyPath(m.fp); ctx.stroke(); } }
+  // Maßstäbe
+  for (const c of S.calibs) {
+    const m = imgById(c.img); if (!m) continue;
+    const a = w2s(...toW(m, ...c.p1)), b = w2s(...toW(m, ...c.p2));
+    ctx.lineCap = 'round';
+    ctx.strokeStyle = 'rgba(0,0,0,.7)'; ctx.lineWidth = 6; ctx.beginPath(); ctx.moveTo(...a); ctx.lineTo(...b); ctx.stroke();
+    ctx.strokeStyle = c.on ? '#00e5ff' : '#7a8790'; ctx.lineWidth = 2.5; ctx.setLineDash(c.on ? [] : [5, 4]); ctx.beginPath(); ctx.moveTo(...a); ctx.lineTo(...b); ctx.stroke(); ctx.setLineDash([]);
+    for (const p of [a, b]) { ctx.beginPath(); ctx.arc(p[0], p[1], 4, 0, 7); ctx.fillStyle = c.on ? '#00e5ff' : '#7a8790'; ctx.fill(); }
+    if (Math.hypot(b[0] - a[0], b[1] - a[1]) > 40) label(`Maßstab ${fmt(calLen(c), 2)} m`, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2 - 14, c.on ? '#00e5ff' : '#7a8790');
+  }
+  // Messungen
+  for (const ms of S.measures) drawMeasure(ms, ms.id === S.sel);
+  if (S.draft) drawMeasure(S.draft, true, true);
+  updateHud();
+}
+function label(t, x, y, col = '#fff', bg = 'rgba(14,18,21,.88)') {
+  ctx.font = '600 13px "Barlow Semi Condensed",Barlow,sans-serif';
+  const w = ctx.measureText(t).width + 12;
+  ctx.fillStyle = bg; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x - w / 2, y - 10, w, 20, 5) : ctx.rect(x - w / 2, y - 10, w, 20); ctx.fill();
+  ctx.fillStyle = col; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(t, x, y + 1);
+}
+function drawMeasure(ms, sel, draft) {
+  let pts = ms.pts.map(ptW);
+  if (draft && S.hoverW && ms.type !== 'point') pts = [...pts, S.hoverW];
+  if (!pts.length) return;
+  const sp = pts.map(p => w2s(p[0], p[1])), col = ms.color;
+  ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+  if (ms.type === 'area' && sp.length >= 3) { ctx.beginPath(); sp.forEach((p, i) => i ? ctx.lineTo(...p) : ctx.moveTo(...p)); ctx.closePath(); ctx.fillStyle = col + '30'; ctx.fill(); }
+  if (sp.length >= 2) {
+    const path = () => { ctx.beginPath(); sp.forEach((p, i) => i ? ctx.lineTo(...p) : ctx.moveTo(...p)); if (ms.type === 'area' && sp.length >= 3) ctx.closePath(); };
+    path(); ctx.strokeStyle = 'rgba(0,0,0,.65)'; ctx.lineWidth = sel ? 7 : 5.5; ctx.stroke();
+    path(); ctx.strokeStyle = col; ctx.lineWidth = sel ? 3.5 : 2.5; ctx.stroke();
+  }
+  for (const p of sp) { ctx.beginPath(); ctx.arc(p[0], p[1], ms.type === 'point' ? 6 : 4.5, 0, 7); ctx.fillStyle = '#fff'; ctx.fill(); ctx.lineWidth = 2.5; ctx.strokeStyle = col; ctx.stroke(); }
+  const segs = ms.type === 'area' && pts.length >= 3 ? pts.length : pts.length - 1;
+  if (ms.type !== 'point' && segs >= (ms.type === 'dist' ? 1 : 2)) for (let i = 0; i < segs; i++) {
+    const a = pts[i], b = pts[(i + 1) % pts.length], sa = sp[i], sb = sp[(i + 1) % sp.length];
+    if (Math.hypot(sb[0] - sa[0], sb[1] - sa[1]) > 70) label(`${fmt(Math.hypot(b[0] - a[0], b[1] - a[1]), 2)} m`, (sa[0] + sb[0]) / 2, (sa[1] + sb[1]) / 2, '#fff');
+  }
+  const inf = info({ ...ms, pts: draft ? [...ms.pts, ...(S.hoverW && ms.type !== 'point' ? [anchor(S.hoverW[0], S.hoverW[1])] : [])] : ms.pts });
+  if (!inf) return;
+  let lx, ly;
+  if (ms.type === 'area' && pts.length >= 3) { lx = sp.reduce((s, p) => s + p[0], 0) / sp.length; ly = sp.reduce((s, p) => s + p[1], 0) / sp.length; }
+  else { const l = sp[sp.length - 1]; lx = l[0]; ly = l[1] - 20; }
+  label(inf.main, lx, ly, inf.bad ? '#ffb4b4' : col);
+}
+function updateHud() {
+  const sb = $('#sbar');
+  if (!S.images.length) { sb.innerHTML = ''; return; }
+  const target = 110 / S.view.z, p = 10 ** Math.floor(Math.log10(target)), n = [5, 2, 1].map(k => k * p).find(v => v <= target) || p;
+  sb.innerHTML = `<i style="width:${(n * S.view.z).toFixed(1)}px"></i>${n >= 1 ? fmt(n, 0) + ' m' : fmt(n * 100, 0) + ' cm'}`;
+}
+function resize() {
+  const r = $('#stage').getBoundingClientRect(); dpr = window.devicePixelRatio || 1; CW = r.width; CH = r.height;
+  cvs.width = Math.round(CW * dpr); cvs.height = Math.round(CH * dpr); draw();
+}
+function fitView(pts) {
+  const all = pts || S.images.flatMap(m => m.fp || []);
+  if (!all.length) return;
+  let x0 = 1e18, y0 = 1e18, x1 = -1e18, y1 = -1e18;
+  for (const p of all) { x0 = Math.min(x0, p[0]); y0 = Math.min(y0, p[1]); x1 = Math.max(x1, p[0]); y1 = Math.max(y1, p[1]); }
+  S.view.cx = (x0 + x1) / 2; S.view.cy = (y0 + y1) / 2;
+  S.view.z = Math.min(CW / Math.max(1, (x1 - x0) * 1.15), CH / Math.max(1, (y1 - y0) * 1.15));
+  draw();
+}
+
+// ---------- Messen
+const locked = () => !S.calibs.some(c => c.on && imgById(c.img) && calLen(c) > 0);
+function anchor(X, Y) {
+  const m = imageAt(X, Y); if (!m) return null;
+  const [u, v] = toI(m, X, Y), dispPx = gsdOf(m) / m.dsc;
+  return { i: m.id, u, v, sc: 0.5 * Math.max(dispPx, 1 / S.view.z) };
+}
+function reanchor(p, exclude) {
+  const m = imgById(p.i); const [X, Y] = toW(m, p.u, p.v);
+  const others = S.images.filter(o => o.id !== exclude); if (!others.length) return null;
+  const best = others.filter(o => o.cell && inPoly([X, Y], o.fp)).sort((a, b) => Math.hypot(a.c[0] - X, a.c[1] - Y) - Math.hypot(b.c[0] - X, b.c[1] - Y))[0] || others[0];
+  const [u, v] = toI(best, X, Y); return { i: best.id, u, v, sc: p.sc };
+}
+function ptW(p) { const m = imgById(p.i); return m ? toW(m, p.u, p.v) : [0, 0]; }
+function scaleRel() {
+  const cs = S.calibs.filter(c => c.on && imgById(c.img) && calLen(c) > 0);
+  if (!cs.length) return 0.05;
+  let wsum = 0; const fs = [];
+  for (const c of cs) { const lp = Math.hypot(c.p2[0] - c.p1[0], c.p2[1] - c.p1[1]), r = Math.SQRT2 * c.sigPx / lp; wsum += 1 / (r * r); const m = imgById(c.img), Lw = Math.hypot(...[0, 1].map(i => toW(m, ...c.p2)[i] - toW(m, ...c.p1)[i])); fs.push(calLen(c) / Lw); }
+  let rel = 1 / Math.sqrt(wsum);
+  if (fs.length >= 2) { const mu = fs.reduce((a, b) => a + b, 0) / fs.length, sd = Math.sqrt(fs.reduce((a, b) => a + (b - mu) ** 2, 0) / (fs.length - 1)); rel = Math.max(rel, sd / mu / Math.sqrt(fs.length)); }
+  return Math.hypot(rel, 0.003);
+}
+function segSig(p, q) {
+  if (p.i === q.i) return 0;
+  if (S.comp[p.i] !== S.comp[q.i]) return SIG_GPS * Math.SQRT2;
+  return S.stats && Number.isFinite(S.stats.rms) ? S.stats.rms : 0.05;
+}
+function info(ms) {
+  const pts = ms.pts.filter(Boolean); if (!pts.length) return null;
+  const W = pts.map(ptW), rel = scaleRel();
+  if (ms.type === 'point') {
+    const ll = w2ll(...W[0]);
+    return { main: ll ? `${fmt(ll[0], 7)}°, ${fmt(ll[1], 7)}°` : `x ${fmt(W[0][0], 2)} / y ${fmt(-W[0][1], 2)} m`, det: `lokal: ${fmt(W[0][0], 2)} m O, ${fmt(-W[0][1], 2)} m N · GPS-Lage ±${fmt(SIG_GPS * 2, 0)} m`, sig: NaN };
+  }
+  const closed = ms.type === 'area' && pts.length >= 3;
+  const segs = []; let len = 0, sm2 = 0, sc2 = 0;
+  const n = closed ? W.length : W.length - 1;
+  for (let i = 0; i < n; i++) { const a = W[i], b = W[(i + 1) % W.length], d = Math.hypot(b[0] - a[0], b[1] - a[1]); segs.push(d); len += d; sm2 += segSig(pts[i], pts[(i + 1) % pts.length]) ** 2; }
+  for (const p of pts) sc2 += (p.sc || 0.03) ** 2;
+  if (ms.type === 'area') {
+    if (pts.length < 3) return { main: `${fmt(len, 2)} m`, det: '', sig: NaN };
+    let A = 0; for (let i = 0; i < W.length; i++) { const a = W[i], b = W[(i + 1) % W.length]; A += a[0] * b[1] - b[0] * a[1]; } A = Math.abs(A) / 2;
+    const sig = Math.sqrt((2 * rel * A) ** 2 + (sc2 + sm2) * (len / Math.max(3, pts.length)) ** 2 / 2);
+    return { main: `${fmt(A, A < 100 ? 2 : 1)} m²`, A, len, segs, sig: 2 * sig, bad: false,
+      det: `±${fmt(2 * sig, A < 100 ? 2 : 1)} m² · Umfang ${fmt(len, 2)} m${A >= 10000 ? ' · ' + fmt(A / 10000, 4) + ' ha' : ''}` };
+  }
+  const sig = 2 * Math.sqrt((rel * len) ** 2 + sc2 + sm2);
+  return { main: `${fmt(len, 2)} m`, len, segs, sig, bad: sig > 0.5,
+    det: `±${fmt(sig, 2)} m (95 %)` + (segs.length > 1 ? ' · ' + segs.map(s => fmt(s, 2)).join(' + ') : '') };
+}
+function startDraft(type) { S.draft = { id: 0, type, pts: [], color: MCOL[S.measures.length % MCOL.length], name: '' }; }
+function commitDraft() {
+  const d = S.draft; if (!d) return;
+  d.pts = d.pts.filter((p, i, a) => !i || Math.hypot(...[0, 1].map(k => (ptW(p)[k] - ptW(a[i - 1])[k]) * S.view.z)) > 3);
+  const need = d.type === 'area' ? 3 : d.type === 'point' ? 1 : 2;
+  if (d.pts.length >= need) {
+    const names = { dist: 'Strecke', path: 'Polylinie', area: 'Fläche', point: 'Punkt' };
+    d.id = S.nid++; d.name = `${names[d.type]} ${S.measures.filter(m => m.type === d.type).length + 1}`;
+    S.measures.push(d); S.sel = d.id;
+  }
+  startDraft(d.type); refresh(); draw();
+}
+function setTool(t) {
+  if (['dist', 'path', 'area', 'point'].includes(t) && locked()) { toast('Messen erst möglich, wenn ein Maßstab registriert ist (Schritt 2/3).'); return; }
+  if (S.draft && S.draft.pts.length) commitDraft();
+  S.tool = t; S.draft = ['dist', 'path', 'area', 'point'].includes(t) ? null : null;
+  if (['dist', 'path', 'area', 'point'].includes(t)) startDraft(t);
+  document.querySelectorAll('#tools button').forEach(b => b.setAttribute('aria-pressed', b.dataset.tool === t));
+  cvs.style.cursor = t === 'pan' ? 'grab' : 'crosshair';
+  updateHint(); draw();
+}
+function updateHint() {
+  const h = $('#hint'), t = S.tool;
+  const txt = { dist: 'Strecke: Anfangs- und Endpunkt klicken', path: 'Polylinie: Punkte klicken, Doppelklick oder Enter beendet', area: 'Fläche: Eckpunkte klicken, Doppelklick oder Enter schließt die Fläche', point: 'Punkt anklicken, um Koordinaten zu erhalten', calib: 'Auf den Maßstab im Bild klicken – die Vollauflösung öffnet sich' }[t];
+  if (!txt) { h.innerHTML = ''; return; }
+  h.innerHTML = esc(txt) + ((t === 'path' || t === 'area') ? ' <button id="hDone">Fertig</button>' : '');
+  const b = $('#hDone'); if (b) b.onclick = commitDraft;
+}
+
+// ---------- Karte: Zeiger, Zoom, Klicks
+const ptrs = new Map(); let drag = null, pinch = null;
+function hitVertex(x, y) {
+  for (const ms of [...S.measures].reverse()) for (let k = 0; k < ms.pts.length; k++) { const s = w2s(...ptW(ms.pts[k])); if (Math.hypot(s[0] - x, s[1] - y) < 10) return { ms, k }; }
+  return null;
+}
+cvs.addEventListener('pointerdown', e => {
+  cvs.setPointerCapture(e.pointerId); ptrs.set(e.pointerId, [e.offsetX, e.offsetY]);
+  if (ptrs.size === 2) { const [a, b] = [...ptrs.values()]; pinch = { d: Math.hypot(b[0] - a[0], b[1] - a[1]), z: S.view.z, c: s2w((a[0] + b[0]) / 2, (a[1] + b[1]) / 2) }; drag = null; return; }
+  drag = { x0: e.offsetX, y0: e.offsetY, cx: S.view.cx, cy: S.view.cy, moved: false, vert: e.button === 0 ? hitVertex(e.offsetX, e.offsetY) : null, btn: e.button };
+  if (S.tool === 'pan') cvs.style.cursor = 'grabbing';
+});
+cvs.addEventListener('pointermove', e => {
+  if (ptrs.has(e.pointerId)) ptrs.set(e.pointerId, [e.offsetX, e.offsetY]);
+  if (pinch && ptrs.size === 2) {
+    const [a, b] = [...ptrs.values()], d = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    S.view.z = clamp(pinch.z * d / pinch.d, 1e-3, 2000);
+    const mid = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; S.view.cx = pinch.c[0] - (mid[0] - CW / 2) / S.view.z; S.view.cy = pinch.c[1] - (mid[1] - CH / 2) / S.view.z; draw(); return;
+  }
+  S.hoverW = s2w(e.offsetX, e.offsetY);
+  const ll = S.images.length ? w2ll(...S.hoverW) : null;
+  $('#coord').textContent = S.images.length ? (ll ? `${fmt(ll[0], 6)}° N  ${fmt(ll[1], 6)}° O` : `${fmt(S.hoverW[0], 1)} / ${fmt(-S.hoverW[1], 1)} m`) : '';
+  if (drag) {
+    const dx = e.offsetX - drag.x0, dy = e.offsetY - drag.y0;
+    if (Math.hypot(dx, dy) > 4) drag.moved = true;
+    if (drag.moved) {
+      if (drag.vert) { const a = anchor(...S.hoverW); if (a) drag.vert.ms.pts[drag.vert.k] = a; refreshMeasures(); }
+      else { S.view.cx = drag.cx - dx / S.view.z; S.view.cy = drag.cy - dy / S.view.z; }
+    }
+  }
+  draw();
+});
+const endPtr = e => {
+  ptrs.delete(e.pointerId);
+  if (pinch) { if (ptrs.size < 2) pinch = null; drag = null; return; }
+  if (drag && !drag.moved && drag.btn === 0) mapClick(e.offsetX, e.offsetY);
+  drag = null; if (S.tool === 'pan') cvs.style.cursor = 'grab';
+};
+cvs.addEventListener('pointerup', endPtr); cvs.addEventListener('pointercancel', e => { ptrs.delete(e.pointerId); drag = null; pinch = null; });
+cvs.addEventListener('pointerleave', () => { S.hoverW = null; draw(); });
+cvs.addEventListener('wheel', e => {
+  e.preventDefault(); const f = Math.exp(-e.deltaY * (e.deltaMode ? 0.05 : 0.0015)), w = s2w(e.offsetX, e.offsetY);
+  S.view.z = clamp(S.view.z * f, 1e-3, 2000); S.view.cx = w[0] - (e.offsetX - CW / 2) / S.view.z; S.view.cy = w[1] - (e.offsetY - CH / 2) / S.view.z; draw();
+}, { passive: false });
+cvs.addEventListener('dblclick', e => { if (S.tool === 'path' || S.tool === 'area') { e.preventDefault(); commitDraft(); } });
+function mapClick(x, y) {
+  if (!S.images.length) return;
+  const [X, Y] = s2w(x, y);
+  if (S.tool === 'pan') { const h = hitMeasure(x, y); S.sel = h ? h.id : null; refreshMeasures(); draw(); return; }
+  if (S.tool === 'calib') { const m = imageAt(X, Y); if (m && inPoly([X, Y], m.fp)) { const [u, v] = toI(m, X, Y); openCal({ img: m.id, u, v }); } return; }
+  if (!S.draft) return;
+  const a = anchor(X, Y); if (!a) return;
+  S.draft.pts.push(a);
+  if (S.tool === 'point' || (S.tool === 'dist' && S.draft.pts.length === 2)) commitDraft();
+  draw();
+}
+function hitMeasure(x, y) {
+  for (const ms of [...S.measures].reverse()) {
+    const sp = ms.pts.map(p => w2s(...ptW(p)));
+    if (ms.type === 'area' && sp.length >= 3 && inPoly([x, y], sp)) return ms;
+    for (let i = 0; i < sp.length; i++) {
+      const a = sp[i], b = sp[(i + 1) % sp.length]; if (i === sp.length - 1 && ms.type !== 'area') { if (Math.hypot(a[0] - x, a[1] - y) < 10) return ms; continue; }
+      const L2 = (b[0] - a[0]) ** 2 + (b[1] - a[1]) ** 2, t = L2 ? clamp(((x - a[0]) * (b[0] - a[0]) + (y - a[1]) * (b[1] - a[1])) / L2, 0, 1) : 0;
+      if (Math.hypot(a[0] + t * (b[0] - a[0]) - x, a[1] + t * (b[1] - a[1]) - y) < 8) return ms;
+    }
+  }
+  return null;
+}
+document.addEventListener('keydown', e => {
+  if (e.target.closest('input,select,textarea') || !$('#cal').hidden) return;
+  const k = e.key.toLowerCase();
+  if (k === 'escape') { if (S.draft && S.draft.pts.length) { startDraft(S.draft.type); draw(); } else setTool('pan'); }
+  else if (k === 'enter') commitDraft();
+  else if ((k === 'backspace' || (k === 'z' && (e.ctrlKey || e.metaKey))) && S.draft && S.draft.pts.length) { e.preventDefault(); S.draft.pts.pop(); draw(); }
+  else if (k === 'delete' && S.sel) { S.measures = S.measures.filter(m => m.id !== S.sel); S.sel = null; refresh(); draw(); }
+  else if (!e.ctrlKey && !e.metaKey) { const t = { v: 'pan', s: 'dist', l: 'path', f: 'area', p: 'point', m: 'calib' }[k]; if (t) setTool(t); }
+});
+
+// ---------- Seitenleiste
+function setProg(f, txt) {
+  const p = $('#prog');
+  if (f == null) { p.hidden = true; return; }
+  p.hidden = false; p.querySelector('i').style.width = (f * 100).toFixed(1) + '%'; p.querySelector('span').textContent = txt || '';
+}
+function refresh() {
+  const n = S.images.length;
+  $('#empty').hidden = n > 0;
+  $('#st1').className = 'step ' + (n ? 'done' : 'need');
+  const g = S.images.filter(m => m.hasGps).length;
+  const alts = S.images.map(m => m.meta.relAlt).filter(Number.isFinite);
+  $('#imgSum').innerHTML = n ? `${n} Bild${n > 1 ? 'er' : ''} · ${g} mit GPS${alts.length ? ` · Höhe ${fmt(Math.min(...alts), 1)}–${fmt(Math.max(...alts), 1)} m` : ''}` : '';
+  $('#imgList').innerHTML = S.images.map(m => {
+    const mt = m.meta, gsd = Number.isFinite(m.gsd0) ? `${fmt(m.gsd0 * 100, 2)} cm/px` : 'Maßstab unbekannt';
+    return `<li data-id="${m.id}"><img src="${m.thumb}" alt=""><div><b title="${esc(m.name)}">${esc(m.name)}</b><span class="meta">${m.W}×${m.H} · ${Number.isFinite(mt.relAlt) ? fmt(mt.relAlt, 1) + ' m' : '–'} · ${gsd}${Number.isFinite(mt.yaw) ? ' · ' + fmt(mt.yaw, 0) + '°' : ''}</span>${m.warn.length ? `<span class="w"> · ${esc(m.warn.join(', '))}</span>` : ''}</div><button class="x" data-rm="${m.id}" aria-label="Bild entfernen">×</button></li>`;
+  }).join('');
+  $('#run').disabled = !n || S.busy;
+  $('#run').textContent = S.busy ? 'Wird berechnet …' : (S.calibs.length || S.pairs.length ? 'Neu berechnen' : 'Maßstab erkennen & Bilder zusammenrechnen');
+  const on = S.calibs.filter(c => c.on && imgById(c.img));
+  $('#st2').className = 'step ' + (on.length ? 'done' : 'need');
+  $('#st3').className = 'step ' + (S.stats ? 'done' : '');
+  $('#calList').innerHTML = S.calibs.map(c => {
+    const m = imgById(c.img); if (!m) return '';
+    const lp = Math.hypot(c.p2[0] - c.p1[0], c.p2[1] - c.p1[1]), gsd = calLen(c) / lp;
+    const Lw = Math.hypot(...[0, 1].map(i => toW(m, ...c.p2)[i] - toW(m, ...c.p1)[i])), res = Lw - calLen(c);
+    const dev = Number.isFinite(m.gsd0) ? (gsd / m.gsd0 - 1) * 100 : NaN;
+    return `<li class="${c.on ? '' : 'off'}"><img src="${c.thumb || m.thumb}" alt="Ausschnitt Maßstab" data-edit="${c.id}" title="Prüfen / korrigieren"><div><b>${fmt(calLen(c), 3)} m</b> · ${esc(m.name)}<br>${fmt(lp, 1)} px → ${fmt(gsd * 100, 3)} cm/px · ${esc(c.method)}<br>${Number.isFinite(dev) ? `EXIF-Höhe ${dev >= 0 ? '+' : ''}${fmt(dev, 1)} % · ` : ''}im Mosaik ${res >= 0 ? '+' : ''}${fmt(res * 100, 1)} cm${c.reject && !c.on ? `<br><span class="warnc">${esc(c.reject)}</span>` : ''}</div><div class="acts"><input type="checkbox" data-on="${c.id}" ${c.on ? 'checked' : ''} aria-label="Maßstab verwenden"><button class="x" data-del="${c.id}" aria-label="Maßstab löschen">×</button></div></li>`;
+  }).join('') || (S.scanKey ? '<li style="display:block;background:none;padding:0" class="warnc">Noch kein Maßstab gefunden. Farbe einstellen und neu berechnen, oder Werkzeug „Maßstab im Bild anklicken“ nutzen.</li>' : '');
+  // Qualität
+  const act = S.pairs.filter(p => !p.off);
+  if (act.length || on.length) {
+    const rs = act.map(p => p.rms).filter(Number.isFinite);
+    const rms = rs.length ? Math.sqrt(rs.reduce((a, b) => a + b * b, 0) / rs.length) : NaN;
+    const blocks = new Set(Object.values(S.comp)).size;
+    S.stats = { rms };
+    const rel = scaleRel();
+    $('#quality').innerHTML = [
+      ['Bildpaare verknüpft', `${act.length}${S.pairs.length > act.length ? ` (${S.pairs.length - act.length} verworfen)` : ''}`],
+      ['Zusammenhängende Blöcke', `<span class="${blocks > 1 ? 'warnc' : 'good'}">${blocks}</span>`],
+      ['Passpunkt-Abweichung (RMS)', Number.isFinite(rms) ? `<span class="${rms > 0.15 ? 'warnc' : 'good'}">${fmt(rms * 100, 1)} cm</span>` : '–'],
+      ['Maßstäbe aktiv', `<span class="${on.length ? 'good' : 'badc'}">${on.length}</span>`],
+      ['Maßstabsgenauigkeit', on.length ? `±${fmt(rel * 200, 2)} %` : '–'],
+      ['→ auf 50 m Strecke', on.length ? `<span class="${rel * 2 * 50 > 0.5 ? 'badc' : 'good'}">±${fmt(rel * 2 * 50, 2)} m</span>` : '–'],
+      ['Höhenkorrektur EXIF', on.length && S.kAlt !== 1 ? `×${fmt(S.kAlt, 4)}` : '–']
+    ].map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join('');
+  } else { $('#quality').innerHTML = ''; S.stats = null; }
+  const lk = locked();
+  $('#lockNote').className = 'lock' + (lk ? '' : ' okk');
+  $('#lockNote').textContent = lk ? 'Messen ist gesperrt, bis mindestens ein Maßstab registriert ist.' : 'Maßstab registriert. Werkzeuge links auf der Karte: Strecke (S), Polylinie (L), Fläche in m² (F), Punkt (P).';
+  document.querySelectorAll('#tools button').forEach(b => { if (['dist', 'path', 'area', 'point'].includes(b.dataset.tool)) b.disabled = lk; });
+  $('#st4').className = 'step ' + (lk ? '' : S.measures.length ? 'done' : 'need');
+  if (lk && ['dist', 'path', 'area', 'point'].includes(S.tool)) setTool('pan');
+  refreshMeasures();
+}
+function refreshMeasures() {
+  $('#mList').innerHTML = S.measures.map(ms => {
+    const inf = info(ms) || { main: '–', det: '' };
+    const big = ms.type === 'area' ? `${fmt(inf.A, inf.A < 100 ? 2 : 1)} <small>m²</small>` : ms.type === 'point' ? `<span style="font-size:17px">${esc(inf.main)}</span>` : `${fmt(inf.len, 2)} <small>m</small>`;
+    return `<li style="--c:${ms.color}" class="${ms.id === S.sel ? 'sel' : ''}" data-mid="${ms.id}"><div class="top"><input value="${esc(ms.name)}" data-name="${ms.id}" aria-label="Name"><button class="x" data-zoom="${ms.id}" aria-label="Hinzoomen" title="Hinzoomen">⌖</button><button class="x" data-mdel="${ms.id}" aria-label="Messung löschen">×</button></div><div class="big">${big}</div><div class="det ${inf.bad ? 'badc' : ''}">${esc(inf.det)}</div></li>`;
+  }).join('');
+}
+$('#imgList').addEventListener('click', e => { const b = e.target.closest('[data-rm]'); if (b) removeImage(+b.dataset.rm); else { const li = e.target.closest('li'); if (li) { const m = imgById(+li.dataset.id); if (m) fitView(m.fp); } } });
+$('#imgList').addEventListener('mouseover', e => { const li = e.target.closest('li'); S.hover = li ? +li.dataset.id : null; draw(); });
+$('#imgList').addEventListener('mouseleave', () => { S.hover = null; draw(); });
+$('#calList').addEventListener('click', e => {
+  const t = e.target;
+  if (t.dataset.del) { S.calibs = S.calibs.filter(c => c.id !== +t.dataset.del); resolveOnly(); }
+  else if (t.dataset.on) { const c = S.calibs.find(c => c.id === +t.dataset.on); c.on = t.checked; c.reject = null; c.userSet = true; resolveOnly(); }
+  else if (t.dataset.edit) { const c = S.calibs.find(c => c.id === +t.dataset.edit); if (c) openCal({ img: c.img, calib: c }); }
+});
+$('#mList').addEventListener('click', e => {
+  const t = e.target.closest('button'), li = e.target.closest('li');
+  if (t && t.dataset.mdel) { S.measures = S.measures.filter(m => m.id !== +t.dataset.mdel); refresh(); draw(); return; }
+  if (t && t.dataset.zoom) { const ms = S.measures.find(m => m.id === +t.dataset.zoom); const W = ms.pts.map(ptW); if (W.length === 1) { S.view.cx = W[0][0]; S.view.cy = W[0][1]; draw(); } else fitView(W); }
+  if (li) { S.sel = +li.dataset.mid; document.querySelectorAll('#mList li').forEach(l => l.classList.toggle('sel', +l.dataset.mid === S.sel)); draw(); }
+});
+$('#mList').addEventListener('input', e => { const id = e.target.dataset.name; if (id) { const ms = S.measures.find(m => m.id === +id); if (ms) ms.name = e.target.value; } });
+document.querySelectorAll('#tools button').forEach(b => b.addEventListener('click', () => setTool(b.dataset.tool)));
+$('#bFit').onclick = () => fitView();
+$('#bSeam').onclick = () => { S.seams = !S.seams; $('#bSeam').setAttribute('aria-pressed', S.seams); draw(); };
+$('#bOut').onclick = () => { S.outlines = !S.outlines; $('#bOut').setAttribute('aria-pressed', S.outlines); draw(); };
+$('#files').addEventListener('change', e => { addFiles(e.target.files); e.target.value = ''; });
+$('#run').onclick = evaluate;
+$('#barColor').onchange = () => { $('#barCustom').hidden = $('#barColor').value !== 'custom'; try { localStorage.setItem('da-col', $('#barColor').value); } catch (e) { } };
+$('#barLen').addEventListener('input', () => { try { localStorage.setItem('da-len', $('#barLen').value); } catch (e) { } if (S.calibs.length) { calibrateAltitude(); placeInitial(); solve(); pairResiduals(); applyT(); refresh(); draw(); } });
+for (const el of [$('#drop'), $('#stage')]) {
+  el.addEventListener('dragover', e => { e.preventDefault(); $('#drop').classList.add('over'); });
+  el.addEventListener('dragleave', () => $('#drop').classList.remove('over'));
+  el.addEventListener('drop', e => { e.preventDefault(); $('#drop').classList.remove('over'); addFiles(e.dataTransfer.files); });
+}
+
+// ---------- Maßstab prüfen / manuell (Vollauflösung)
+const CAL = { st: null };
+const cc = $('#calCv'), cx2 = cc.getContext('2d');
+async function openCal(o) {
+  const m = imgById(o.img); if (!m) return;
+  $('#cal').hidden = false; $('#calInfo').textContent = 'Lade Vollauflösung …';
+  let cxp, cyp, size;
+  if (o.calib) { const c = o.calib; cxp = (c.p1[0] + c.p2[0]) / 2; cyp = (c.p1[1] + c.p2[1]) / 2; size = Math.hypot(c.p2[0] - c.p1[0], c.p2[1] - c.p1[1]) * 1.5 + 200; }
+  else { cxp = o.u; cyp = o.v; size = Number.isFinite(m.gsd0) && barLen() > 0 ? barLen() / (m.gsd0 * S.kAlt) * 1.8 + 300 : 2400; }
+  size = Math.round(clamp(size, 600, Math.min(4000, m.W, m.H)));
+  const sx = Math.round(clamp(cxp - size / 2, 0, m.W - size)), sy = Math.round(clamp(cyp - size / 2, 0, m.H - size));
+  let bmp;
+  try { bmp = await createImageBitmap(m.file, sx, sy, size, size); } catch (e) { toast('Ausschnitt konnte nicht geladen werden.'); $('#cal').hidden = true; return; }
+  const can = mkCanvas(size, size), x = can.getContext('2d', { willReadFrequently: true }); x.drawImage(bmp, 0, 0); bmp.close();
+  const st = CAL.st = { m, sx, sy, size, can, id: x.getImageData(0, 0, size, size), mode: 'bar', tol: 22, pts: null, seeds: [], overlay: null, calib: o.calib || null, z: 1, ox: 0, oy: 0, edited: false };
+  $('#calLen').value = o.calib && !o.calib.useG ? o.calib.L : (barLen() || '');
+  $('#calT').textContent = o.calib ? 'Maßstab prüfen' : 'Maßstab manuell registrieren';
+  if (o.calib) { st.pts = [[o.calib.p1[0] - sx, o.calib.p1[1] - sy], [o.calib.p2[0] - sx, o.calib.p2[1] - sy]]; st.seeds = [[(st.pts[0][0] + st.pts[1][0]) / 2, (st.pts[0][1] + st.pts[1][1]) / 2]]; st.hue = o.calib.hue; if (o.calib.method.startsWith('manuell')) st.mode = 'manual'; }
+  else { st.seeds = [[cxp - sx, cyp - sy]]; }
+  calResize(); calFit();
+  if (st.mode !== 'manual') calDetect(); else calUpdate();
+  if (!o.calib && !st.pts) { st.mode = 'manual'; st.overlay = null; st.msg = 'Der Maßstab wurde an dieser Stelle nicht automatisch erkannt. Bitte Anfang und Ende genau anklicken – er wird dann als Berechnungspunkt verwendet.'; calUpdate(); }
+  else if (!o.calib && st.pts) calFit(), calDraw();
+}
+function calResize() { const r = $('#calWrap').getBoundingClientRect(), d = window.devicePixelRatio || 1; cc.width = Math.round(r.width * d); cc.height = Math.round(r.height * d); CAL.dpr = d; CAL.w = r.width; CAL.h = r.height; }
+function calFit() { const st = CAL.st; if (!st) return; let cx = st.size / 2, cy = st.size / 2, span = st.size; if (st.pts) { cx = (st.pts[0][0] + st.pts[1][0]) / 2; cy = (st.pts[0][1] + st.pts[1][1]) / 2; span = Math.hypot(st.pts[1][0] - st.pts[0][0], st.pts[1][1] - st.pts[0][1]) * 1.4 + 60; } st.z = Math.min(CAL.w, CAL.h) / span; st.ox = CAL.w / 2 - cx * st.z; st.oy = CAL.h / 2 - cy * st.z; }
+function calDetect() {
+  const st = CAL.st; st.overlay = null; st.msg = '';
+  const ref = st.seeds[st.seeds.length - 1];
+  if (!ref) { calUpdate(); return; }
+  const want = barHue();
+  let hue = st.hue;
+  const sh = seedHue(st.id, ref[0], ref[1]);
+  if (sh.sat > 0.25) hue = sh.hue; else if (hue == null) hue = want;
+  if (hue == null) { st.msg = 'Bitte direkt auf den farbigen Teil des Maßstabs klicken.'; calUpdate(); return; }
+  st.hue = hue;
+  if (st.mode === 'bar') {
+    const d = detectBar(st.id, { seed: ref, hue, tol: st.tol });
+    if (d) { st.pts = [d.p1, d.p2]; st.overlay = mkOverlay(d); st.msg = d.touches ? 'Achtung: Maßstab berührt den Ausschnittrand.' : `${d.parts} Farbteil${d.parts > 1 ? 'e' : ''} erkannt.`; }
+    else st.msg = 'An dieser Stelle wurde nichts in dieser Farbe gefunden.';
+  } else if (st.mode === 'marker') {
+    const cs = st.seeds.slice(-2).map(s => detectBar(st.id, { seed: s, hue: seedHue(st.id, s[0], s[1]).sat > 0.25 ? seedHue(st.id, s[0], s[1]).hue : hue, tol: st.tol, single: true }));
+    if (cs.length === 2 && cs[0] && cs[1]) { st.pts = [cs[0].c, cs[1].c]; st.msg = 'Abstand der Markenmittelpunkte.'; }
+    else st.msg = st.seeds.length < 2 ? 'Jetzt die zweite Marke anklicken.' : 'Marke nicht erkannt.';
+  }
+  st.edited = false; calUpdate();
+}
+function mkOverlay(d) {
+  const st = CAL.st, n = st.size, o = new ImageData(n, n), od = o.data;
+  for (let p = 0; p < n * n; p++) { const l = d.lab[p]; if (l >= 0 && d.inG.has(l)) { od[p * 4] = 0; od[p * 4 + 1] = 229; od[p * 4 + 2] = 255; od[p * 4 + 3] = 110; } }
+  const c = mkCanvas(n, n); c.getContext('2d').putImageData(o, 0, 0); return c;
+}
+function calUpdate() {
+  const st = CAL.st; if (!st) return;
+  const help = { bar: 'Auf den farbigen Maßstab klicken. Erkannt werden Balken in einer Farbe oder farbig gestreift. Endpunkte lassen sich ziehen.', marker: 'Zwei farbige Marken mit bekanntem Abstand nacheinander anklicken. Gemessen wird zwischen den Mittelpunkten.', manual: 'Anfangs- und Endpunkt des Maßstabs genau anklicken. Mit dem Mausrad vergrößern.' };
+  $('#calHelp').textContent = help[st.mode];
+  document.querySelectorAll('#calMode button').forEach(b => b.setAttribute('aria-pressed', b.dataset.m === st.mode));
+  $('#calTol').disabled = st.mode === 'manual';
+  const L = parseFloat(String($('#calLen').value).replace(',', '.'));
+  let h = '';
+  if (st.pts) {
+    const lp = Math.hypot(st.pts[1][0] - st.pts[0][0], st.pts[1][1] - st.pts[0][1]);
+    h += `<b>${fmt(lp, 1)} px</b> im Bild`;
+    if (L > 0) { const g = L / lp; h += `<br>ergibt <b>${fmt(g * 100, 3)}</b> cm/px`; if (Number.isFinite(st.m.gsd0)) { const dv = (g / st.m.gsd0 - 1) * 100; h += `<br><span class="${Math.abs(dv) > 15 ? 'warnc' : ''}">EXIF-Schätzung ${fmt(st.m.gsd0 * 100, 3)} cm/px (${dv >= 0 ? '+' : ''}${fmt(dv, 1)} %)</span>`; } }
+  } else h = 'Noch kein Maßstab markiert.';
+  if (st.msg) h += `<br><span class="hint">${esc(st.msg)}</span>`;
+  $('#calInfo').innerHTML = h;
+  $('#calOk').disabled = !(st.pts && L > 0);
+  calDraw();
+}
+function calDraw() {
+  const st = CAL.st; if (!st) return;
+  const d = CAL.dpr; cx2.setTransform(1, 0, 0, 1, 0, 0); cx2.fillStyle = '#0d1114'; cx2.fillRect(0, 0, cc.width, cc.height);
+  cx2.setTransform(d * st.z, 0, 0, d * st.z, d * st.ox, d * st.oy); cx2.imageSmoothingEnabled = st.z < 2;
+  cx2.drawImage(st.can, 0, 0); if (st.overlay && st.mode === 'bar') cx2.drawImage(st.overlay, 0, 0);
+  cx2.setTransform(d, 0, 0, d, 0, 0);
+  if (st.pts) {
+    const P = st.pts.map(p => [st.ox + p[0] * st.z, st.oy + p[1] * st.z]);
+    cx2.strokeStyle = '#000'; cx2.lineWidth = 4; cx2.beginPath(); cx2.moveTo(...P[0]); cx2.lineTo(...P[1]); cx2.stroke();
+    cx2.strokeStyle = '#ffd400'; cx2.lineWidth = 1.5; cx2.beginPath(); cx2.moveTo(...P[0]); cx2.lineTo(...P[1]); cx2.stroke();
+    for (const p of P) { cx2.strokeStyle = '#ffd400'; cx2.lineWidth = 2; cx2.beginPath(); cx2.arc(p[0], p[1], 9, 0, 7); cx2.stroke(); cx2.beginPath(); cx2.moveTo(p[0] - 14, p[1]); cx2.lineTo(p[0] + 14, p[1]); cx2.moveTo(p[0], p[1] - 14); cx2.lineTo(p[0], p[1] + 14); cx2.lineWidth = 1; cx2.stroke(); }
+  }
+}
+{
+  const cp = new Map(); let cd = null, cpinch = null;
+  cc.addEventListener('pointerdown', e => {
+    const st = CAL.st; if (!st) return; cc.setPointerCapture(e.pointerId); cp.set(e.pointerId, [e.offsetX, e.offsetY]);
+    if (cp.size === 2) { const [a, b] = [...cp.values()]; cpinch = { d: Math.hypot(b[0] - a[0], b[1] - a[1]), z: st.z, ox: st.ox, oy: st.oy, m: [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2] }; cd = null; return; }
+    let h = -1; if (st.pts) st.pts.forEach((p, i) => { if (Math.hypot(st.ox + p[0] * st.z - e.offsetX, st.oy + p[1] * st.z - e.offsetY) < 14) h = i; });
+    cd = { x: e.offsetX, y: e.offsetY, ox: st.ox, oy: st.oy, h, moved: false };
+  });
+  cc.addEventListener('pointermove', e => {
+    const st = CAL.st; if (!st) return; if (cp.has(e.pointerId)) cp.set(e.pointerId, [e.offsetX, e.offsetY]);
+    if (cpinch && cp.size === 2) { const [a, b] = [...cp.values()], f = Math.hypot(b[0] - a[0], b[1] - a[1]) / cpinch.d; st.z = cpinch.z * f; st.ox = cpinch.m[0] - (cpinch.m[0] - cpinch.ox) * f; st.oy = cpinch.m[1] - (cpinch.m[1] - cpinch.oy) * f; calDraw(); return; }
+    if (!cd) return; const dx = e.offsetX - cd.x, dy = e.offsetY - cd.y; if (Math.hypot(dx, dy) > 3) cd.moved = true; if (!cd.moved) return;
+    if (cd.h >= 0) { st.pts[cd.h] = [(e.offsetX - st.ox) / st.z, (e.offsetY - st.oy) / st.z]; st.edited = true; calUpdate(); }
+    else { st.ox = cd.ox + dx; st.oy = cd.oy + dy; calDraw(); }
+  });
+  const up = e => {
+    const st = CAL.st; cp.delete(e.pointerId); if (cpinch) { if (cp.size < 2) cpinch = null; cd = null; return; }
+    if (st && cd && !cd.moved && cd.h < 0) {
+      const p = [(e.offsetX - st.ox) / st.z, (e.offsetY - st.oy) / st.z];
+      if (st.mode === 'manual') { if (!st.pts || st.pts.length === 2 && !st.half) { st.pts = [p, p]; st.half = true; } else { st.pts[1] = p; st.half = false; } st.edited = true; calUpdate(); }
+      else { st.seeds.push(p); calDetect(); }
+    }
+    cd = null;
+  };
+  cc.addEventListener('pointerup', up); cc.addEventListener('pointercancel', up);
+  cc.addEventListener('wheel', e => { const st = CAL.st; if (!st) return; e.preventDefault(); const f = Math.exp(-e.deltaY * (e.deltaMode ? 0.05 : 0.0015)); st.ox = e.offsetX - (e.offsetX - st.ox) * f; st.oy = e.offsetY - (e.offsetY - st.oy) * f; st.z *= f; calDraw(); }, { passive: false });
+}
+document.querySelectorAll('#calMode button').forEach(b => b.onclick = () => { const st = CAL.st; if (!st) return; st.mode = b.dataset.m; st.half = false; if (st.mode === 'marker') st.seeds = []; if (st.mode === 'manual') { st.overlay = null; calUpdate(); } else if (st.mode === 'bar' && st.seeds.length) calDetect(); else calUpdate(); });
+$('#calTol').oninput = e => { if (CAL.st) { CAL.st.tol = +e.target.value; if (CAL.st.mode !== 'manual') calDetect(); } };
+$('#calLen').oninput = calUpdate;
+$('#calCancel').onclick = () => { $('#cal').hidden = true; CAL.st = null; };
+$('#calOk').onclick = () => {
+  const st = CAL.st; if (!st || !st.pts) return;
+  const L = parseFloat(String($('#calLen').value).replace(',', '.'));
+  const p1 = [st.pts[0][0] + st.sx, st.pts[0][1] + st.sy], p2 = [st.pts[1][0] + st.sx, st.pts[1][1] + st.sy];
+  if (!(barLen() > 0)) { $('#barLen').value = L; try { localStorage.setItem('da-len', L); } catch (e) { } }
+  const useG = Math.abs(L - barLen()) < 1e-9;
+  const method = st.mode === 'manual' ? 'manuell' : st.edited ? 'korrigiert' : st.mode === 'marker' ? 'Marken' : st.calib && st.calib.method.startsWith('auto') ? st.calib.method : 'Klick + Erkennung';
+  const sigPx = st.mode === 'manual' || st.edited ? Math.max(1, 0.7 / st.z) : 0.6;
+  const thumb = calThumb(st.can, st.pts[0], st.pts[1]);
+  if (st.calib) Object.assign(st.calib, { p1, p2, L, useG, method, sigPx, thumb, on: true, reject: null, hue: st.hue });
+  else S.calibs.push({ id: S.nid++, img: st.m.id, p1, p2, L, useG, method, sigPx, on: true, thumb, hue: st.hue });
+  if (st.hue != null && $('#barColor').value === 'auto') S.learnedHue = st.hue;
+  $('#cal').hidden = true; CAL.st = null; hideAlert();
+  toast('Maßstab registriert und in die Berechnung übernommen.');
+  if (!S.scanKey) S.scanKey = `${$('#barColor').value}|${$('#barCustom').value}|${barLen()}`;
+  resolveOnly(); setTool('pan');
+};
+addEventListener('resize', () => { if (CAL.st) { calResize(); calDraw(); } });
+
+// ---------- Export / Projekt
+function rows() {
+  return S.measures.map(ms => {
+    const inf = info(ms) || {}, W = ms.pts.map(ptW), ll = W.map(p => w2ll(...p));
+    return { name: ms.name, typ: { dist: 'Strecke', path: 'Polylinie', area: 'Fläche', point: 'Punkt' }[ms.type], laenge: ms.type === 'area' ? NaN : inf.len, flaeche: inf.A, umfang: ms.type === 'area' ? inf.len : NaN, unsich: inf.sig, ll, W, ms };
+  });
+}
+function csv(sep = ';') {
+  const n = (x, d) => Number.isFinite(x) ? x.toFixed(d).replace('.', ',') : '';
+  const q = s => '"' + String(s).replace(/"/g, '""') + '"';
+  return ['Name;Typ;Länge [m];Fläche [m²];Umfang [m];Unsicherheit 95 %;Punkte (Breite/Länge)'].concat(rows().map(r => [q(r.name), r.typ, n(r.laenge, 3), n(r.flaeche, 2), n(r.umfang, 3), n(r.unsich, 3), q(r.ll.map(p => p ? `${p[0].toFixed(8)} ${p[1].toFixed(8)}` : '').join(' | '))].join(sep))).join('\r\n');
+}
+function geojson() {
+  return JSON.stringify({ type: 'FeatureCollection', features: rows().map(r => {
+    const c = r.ll.map(p => p ? [+p[1].toFixed(9), +p[0].toFixed(9)] : [0, 0]);
+    const geometry = r.ms.type === 'point' ? { type: 'Point', coordinates: c[0] } : r.ms.type === 'area' ? { type: 'Polygon', coordinates: [[...c, c[0]]] } : { type: 'LineString', coordinates: c };
+    return { type: 'Feature', geometry, properties: { name: r.name, typ: r.typ, laenge_m: r.laenge, flaeche_m2: r.flaeche, umfang_m: r.umfang, unsicherheit_95_m: r.unsich } };
+  }) }, null, 1);
+}
+function download(name, text, type) {
+  try { const u = URL.createObjectURL(text instanceof Blob ? text : new Blob([text], { type })); const a = document.createElement('a'); a.href = u; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 4000); }
+  catch (e) { toast('Herunterladen ist hier nicht möglich – bitte „Tabelle kopieren“ nutzen.'); }
+}
+$('#eCsv').onclick = () => S.measures.length ? download('messungen.csv', '﻿' + csv(), 'text/csv') : toast('Noch keine Messungen.');
+$('#eGeo').onclick = () => S.measures.length ? download('messungen.geojson', geojson(), 'application/geo+json') : toast('Noch keine Messungen.');
+$('#eCopy').onclick = async () => { try { await navigator.clipboard.writeText(csv('\t').replace(/;/g, '\t')); toast('Tabelle in die Zwischenablage kopiert.'); } catch (e) { toast('Kopieren wurde vom Browser abgelehnt.'); } };
+$('#ePng').onclick = () => { render(); cvs.toBlob(b => b && download('ansicht.png', b), 'image/png'); };
+$('#pSave').onclick = () => {
+  const p = { app: 'drohnen-aufmass', v: 1, barLen: barLen(), color: $('#barColor').value, custom: $('#barCustom').value, origin: S.origin, kAlt: S.kAlt,
+    images: S.images.map(m => ({ name: m.name, size: m.size, id: m.id, Ts: m.Ts, mr: m.mr })), pairs: S.pairs.map(({ a, b, P, Q, n, off }) => ({ a, b, P, Q, n, off })),
+    calibs: S.calibs.map(({ thumb, ...c }) => c), measures: S.measures };
+  download('aufmass-projekt.json', JSON.stringify(p), 'application/json');
+};
+$('#pLoad').onchange = async e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  try {
+    const p = JSON.parse(await f.text()); if (p.app !== 'drohnen-aufmass') throw new Error('keine Projektdatei');
+    const map = new Map(); let miss = 0;
+    for (const pi of p.images) { const m = S.images.find(x => x.name === pi.name && x.size === pi.size); if (m) { map.set(pi.id, m.id); m.Ts = pi.Ts; m.mr = pi.mr; m.scanned = true; } else miss++; }
+    if (miss === p.images.length) { toast('Bitte zuerst dieselben Bilder hochladen, dann das Projekt laden.'); return; }
+    $('#barLen').value = p.barLen || ''; $('#barColor').value = p.color || 'auto'; $('#barCustom').value = p.custom || '#ff6a00';
+    S.origin = p.origin || S.origin; S.kAlt = p.kAlt || 1;
+    const mp = x => map.get(x);
+    S.pairs = p.pairs.filter(q => mp(q.a) && mp(q.b)).map(q => ({ ...q, a: mp(q.a), b: mp(q.b) }));
+    S.calibs = p.calibs.filter(c => mp(c.img)).map(c => ({ ...c, img: mp(c.img), id: S.nid++ }));
+    S.measures = p.measures.map(ms => ({ ...ms, id: S.nid++, pts: ms.pts.filter(q => mp(q.i)).map(q => ({ ...q, i: mp(q.i) })) })).filter(ms => ms.pts.length);
+    S.scanKey = `${$('#barColor').value}|${$('#barCustom').value}|${barLen()}`;
+    placeInitial(); pairResiduals(); components2(); applyT(); fitView(); refresh();
+    toast(miss ? `Projekt geladen, ${miss} Bild(er) fehlen.` : 'Projekt geladen.');
+  } catch (err) { toast('Projekt konnte nicht geladen werden: ' + err.message); }
+};
+
+// ---------- Start
+try { const l = localStorage.getItem('da-len'); if (l) $('#barLen').value = l; const c = localStorage.getItem('da-col'); if (c) { $('#barColor').value = c; $('#barCustom').hidden = c !== 'custom'; } } catch (e) { }
+new ResizeObserver(resize).observe($('#stage'));
+resize(); setTool('pan'); refresh();
+window.__DA = S;
+}
+</script>
+</body>
+</html>
