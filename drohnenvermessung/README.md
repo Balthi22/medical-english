@@ -17,7 +17,7 @@ Web-App zum Vermessen von Luftbildern einer DJI Mini 5 (Pro). Läuft komplett im
    - An jedem Messpunkt wird die Höhe per Stereo-Korrelation in den Nachbarbildern bestimmt und der Höhenversatz herausgerechnet.
    - Strecken und Flächen sind waagerecht (wie im Lageplan); zusätzlich werden Höhenunterschied und Schräglänge angezeigt.
    - Jede Messung zeigt eine Unsicherheit (95 %), rot über 0,5 m.
-   - Gezeichnete Felder lassen sich benennen und einfärben (Palette oder eigene Farbe). Flächen haben eine einstellbare Deckkraft. Die Namen stehen auf der Karte (Taste „T“ oben rechts blendet sie aus).
+   - Gezeichnete Felder lassen sich benennen und einfärben (Palette oder eigene Farbe). Flächen haben eine einstellbare Deckkraft. Die Namen stehen auf der Karte (Schaltfläche „T“ oben rechts blendet sie aus).
    - Höhenkarte: Schaltfläche mit dem Berg-Symbol oben rechts.
 5. **Exportieren**: Lageplan (JPG), Einzelfotos mit Einzeichnungen (GPS-Daten bleiben erhalten), Bericht (HTML, druckbar als PDF), CSV, GeoJSON (mit Farben und Höhen), Projektdatei; optional als ZIP.
 
