@@ -42,6 +42,7 @@ button,input,select{font:inherit;color:inherit}
 .sum{font-size:14px;margin-top:10px;color:var(--mute)}
 .ilist,.clist,.mlist{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:6px}
 .ilist{max-height:280px;overflow-y:auto;padding-right:2px}
+.clist{max-height:360px;overflow-y:auto;padding-right:2px}
 .ilist li{display:grid;grid-template-columns:52px minmax(0,1fr) auto;gap:10px;align-items:center;padding:6px;border-radius:10px;background:var(--panel);font-size:13px;line-height:1.3}
 .ilist img{width:52px;height:39px;object-fit:cover;border-radius:6px;display:block}
 .ilist b{font-weight:600;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -158,7 +159,7 @@ input[type=range]{width:100%;accent-color:var(--acc)}
       <button data-tool="path" aria-pressed="false" title="Polylinie (L)"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 19L9 8l6 8 6-12"/><circle cx="3" cy="19" r="1.8" fill="currentColor"/><circle cx="9" cy="8" r="1.8" fill="currentColor"/><circle cx="15" cy="16" r="1.8" fill="currentColor"/><circle cx="21" cy="4" r="1.8" fill="currentColor"/></svg><span>Polylinie (L)</span></button>
       <button data-tool="area" aria-pressed="false" title="Fläche m² (F)"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7l9-4 8 7-4 10-11-2z" fill="currentColor" fill-opacity=".25"/></svg><span>Fläche in m² (F)</span></button>
       <button data-tool="point" aria-pressed="false" title="Punkt (P)"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s7-7.2 7-12a7 7 0 10-14 0c0 4.8 7 12 7 12z"/><circle cx="12" cy="10" r="2.5"/></svg><span>Punkt / Koordinate (P)</span></button>
-      <button data-tool="calib" aria-pressed="false" title="Maßstab manuell (M)"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="9" width="20" height="6" rx="1"/><path d="M6 9v3M10 9v3M14 9v3M18 9v3"/></svg><span>Maßstab im Bild anklicken (M)</span></button>
+      <button data-tool="calib" aria-pressed="false" title="Maßstab einzeichnen (M)"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="9" width="20" height="6" rx="1"/><path d="M6 9v3M10 9v3M14 9v3M18 9v3"/></svg><span>Maßstab einzeichnen (M)</span></button>
     </div>
     <div class="vtools">
       <button id="bFit" title="Alles zeigen"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
@@ -668,7 +669,7 @@ function loadCV() {
       const t0 = Date.now();
       const iv = setInterval(() => {
         if (window.cv && typeof window.cv.then === 'function' && !ready() && !window.cv.__h) { window.cv.__h = 1; window.cv.then(m => { if (m && m.ORB) window.cv = m; }); }
-        if (ready()) { clearInterval(iv); res(window.cv); }
+        if (ready()) { clearInterval(iv); res(true); } // nicht mit cv auflösen: cv ist "thenable" → Endlosschleife
         else if (Date.now() - t0 > 90000) { clearInterval(iv); rej(new Error('Zeitüberschreitung')); }
       }, 100);
     };
@@ -678,7 +679,7 @@ function loadCV() {
       sc.onload = wait; sc.onerror = () => { sc.remove(); next(); };
       document.head.appendChild(sc);
     };
-    if (ready()) res(window.cv); else next();
+    if (ready()) res(true); else next();
   });
   cvP.catch(() => { cvP = null; });
   return cvP;
@@ -821,6 +822,24 @@ function solve() {
     const x = cholSolve(A, B, M);
     cur = ims.map((m, k) => ({ a: x[4 * k], b: x[4 * k + 1], tx: x[4 * k + 2], ty: x[4 * k + 3] }));
   }
+  // Block für Block exakt auf die Maßstäbe zurückführen: die lineare Ausgleichung zieht den Maßstab
+  // bei verrauschten Verknüpfungspunkten systematisch leicht zusammen (Gleichungen sind bei Maßstab 0 trivial erfüllt).
+  const par = ims.map((_, k) => k), fd = x => { while (par[x] !== x) x = par[x] = par[par[x]]; return x; };
+  for (const pr of S.pairs) { if (pr.off) continue; const i = idx.get(pr.a), j = idx.get(pr.b); if (i != null && j != null) par[fd(i)] = fd(j); }
+  const groups = new Map(); ims.forEach((_, k) => { const r = fd(k); if (!groups.has(r)) groups.set(r, []); groups.get(r).push(k); });
+  for (const ks of groups.values()) {
+    const set = new Set(ks.map(k => ims[k].id));
+    const cs = cals.filter(c => set.has(c.img));
+    let f;
+    if (cs.length) {
+      let num = 0, den = 0;
+      for (const c of cs) { const k = idx.get(c.img), m = ims[k], p1 = toW(m, ...c.p1, cur[k]), p2 = toW(m, ...c.p2, cur[k]); num += calLen(c); den += Math.hypot(p2[0] - p1[0], p2[1] - p1[1]); }
+      f = num / den;
+    } else f = median(ks.map(k => Math.hypot(ims[k].T0.a, ims[k].T0.b) / Math.hypot(cur[k].a, cur[k].b)));
+    if (!Number.isFinite(f) || f <= 0) continue;
+    const px = ks.reduce((s, k) => s + cur[k].tx, 0) / ks.length, py = ks.reduce((s, k) => s + cur[k].ty, 0) / ks.length;
+    for (const k of ks) { const c = cur[k]; cur[k] = { a: c.a * f, b: c.b * f, tx: px + (c.tx - px) * f, ty: py + (c.ty - py) * f }; }
+  }
   ims.forEach((m, k) => m.Ts = cur[k]);
 }
 function pairResiduals() {
@@ -899,13 +918,13 @@ async function evaluate() {
     components2(); applyT();
     const nb = S.calibs.filter(c => c.on).length;
     const withBar = new Set(S.calibs.map(c => c.img)).size;
-    if (!nb) showAlert(`In keinem der ${S.images.length} Bilder wurde ein farbiger Maßstab von ${fmt(L, 2)} m gefunden. Ohne Maßstab bleibt das Messen gesperrt. Setzen Sie ihn von Hand: Werkzeug wählen, auf den Maßstab im Bild klicken, dann Anfang und Ende markieren.`);
+    if (!nb) showAlert(`In keinem der ${S.images.length} Bilder wurde ein farbiger Maßstab von ${fmt(L, 2)} m gefunden. Ohne Maßstab bleibt das Messen gesperrt. Zeichnen Sie ihn von Hand ein: „Maßstab manuell setzen“ wählen und eine Linie vom Anfang bis zum Ende des Maßstabs ziehen. Der eingezeichnete Maßstab wird dann für die Berechnung verwendet.`);
     else {
       hideAlert();
       const nob = blocks().filter(b => !b.bar);
       if (nob.length && blocks().length > 1) showAlert(`${nob.length} Bildblock${nob.length > 1 ? 'e' : ''} (${nob.reduce((a, b) => a + b.ids.length, 0)} Bilder, von anderer Stelle aufgenommen) ${nob.length > 1 ? 'haben' : 'hat'} keine Bildüberlappung mit einem Maßstab. Dort wird der Maßstab nur über die Flughöhe übertragen, die Lage kommt aus den GPS-Koordinaten. Für volle Genauigkeit den Maßstab in einem dieser Bilder von Hand einzeichnen.`, 'Maßstab fehlt in einem Bildblock');
     }
-    toast(nb ? `${nb} Maßstab${nb > 1 ? 'funde' : 'fund'} registriert, ${S.pairs.filter(p => !p.off).length} Bildpaare verknüpft.` : 'Kein Maßstab gefunden. Bitte Farbe wählen oder den Maßstab mit dem Werkzeug „M“ im Bild anklicken.', 7000);
+    toast(nb ? `${nb} Maßstab${nb > 1 ? 'funde' : 'fund'} registriert, ${S.pairs.filter(p => !p.off).length} Bildpaare verknüpft.` : 'Kein Maßstab gefunden – bitte von Hand einzeichnen (Werkzeug „Maßstab“, M).', 7000);
   } catch (e) { console.error(e); toast('Fehler bei der Auswertung: ' + (e.message || e), 8000); }
   S.busy = false; setProg(null); refresh(); draw();
 }
@@ -994,6 +1013,7 @@ function label(t, x, y, col = '#fff', bg = 'rgba(14,18,21,.88)') {
   ctx.fillStyle = col; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(t, x, y + 1);
 }
 function drawMeasure(ms, sel, draft) {
+  if (draft && !ms.pts.length) return;
   let pts = ms.pts.map(ptW);
   if (draft && S.hoverW && ms.type !== 'point') pts = [...pts, S.hoverW];
   if (!pts.length) return;
@@ -1215,6 +1235,7 @@ document.addEventListener('keydown', e => {
 function setProg(f, txt) {
   const p = $('#prog');
   if (f == null) { p.hidden = true; return; }
+  console.debug('[Fortschritt]', txt || '');
   p.hidden = false; p.querySelector('i').style.width = (f * 100).toFixed(1) + '%'; p.querySelector('span').textContent = txt || '';
 }
 function refresh() {
@@ -1239,7 +1260,7 @@ function refresh() {
     const Lw = Math.hypot(...[0, 1].map(i => toW(m, ...c.p2)[i] - toW(m, ...c.p1)[i])), res = Lw - calLen(c);
     const dev = Number.isFinite(m.gsd0) ? (gsd / m.gsd0 - 1) * 100 : NaN;
     return `<li class="${c.on ? '' : 'off'}"><img src="${c.thumb || m.thumb}" alt="Ausschnitt Maßstab" data-edit="${c.id}" title="Prüfen / korrigieren"><div><b>${fmt(calLen(c), 3)} m</b> · ${esc(m.name)}<br>${fmt(lp, 1)} px → ${fmt(gsd * 100, 3)} cm/px · ${esc(c.method)}<br>${Number.isFinite(dev) ? `EXIF-Höhe ${dev >= 0 ? '+' : ''}${fmt(dev, 1)} % · ` : ''}im Mosaik ${res >= 0 ? '+' : ''}${fmt(res * 100, 1)} cm${c.reject && !c.on ? `<br><span class="warnc">${esc(c.reject)}</span>` : ''}</div><div class="acts"><input type="checkbox" data-on="${c.id}" ${c.on ? 'checked' : ''} aria-label="Maßstab verwenden"><button class="x" data-del="${c.id}" aria-label="Maßstab löschen">×</button></div></li>`;
-  }).join('') || (S.scanKey ? '<li style="display:block;background:none;padding:0" class="warnc">Noch kein Maßstab gefunden. Farbe einstellen und neu berechnen, oder Werkzeug „Maßstab im Bild anklicken“ nutzen.</li>' : '');
+  }).join('') || (S.scanKey ? '<li style="display:block;background:none;padding:0" class="warnc">Noch kein Maßstab gefunden. Farbe einstellen und neu berechnen, oder den Maßstab mit dem Werkzeug „Maßstab“ (M) von Hand einzeichnen.</li>' : '');
   // Qualität
   const act = S.pairs.filter(p => !p.off);
   if (act.length || on.length) {
@@ -1504,7 +1525,7 @@ $('#pLoad').onchange = async e => {
 try { const l = localStorage.getItem('da-len'); if (l) $('#barLen').value = l; const c = localStorage.getItem('da-col'); if (c) { $('#barColor').value = c; $('#barCustom').hidden = c !== 'custom'; } } catch (e) { }
 new ResizeObserver(resize).observe($('#stage'));
 resize(); setTool('pan'); refresh();
-window.__DA = S; window.__DAdbg = { scanImage, scanBars, detectBar };
+window.__DA = S; window.__DAdbg = { scanImage, scanBars, detectBar, solve, applyT };
 }
 </script>
 </body>
