@@ -334,7 +334,7 @@ input[type=range]{width:100%;accent-color:var(--acc)}
 'use strict';
 const $ = s => document.querySelector(s);
 const DISP_MAX = 2048, MATCH_W = 1600, SCAN_W = 4096, NORM = 1000, RE = 6378137;
-const SIG_GPS = 2.5, SIG_SCALE = 0.05, SIG_ROT = 20 * Math.PI / 180;
+const SIG_GPS = 2.5, SIG_SCALE = 0.05, SIG_ROT = 20 * Math.PI / 180, SIG_H0 = 0.05;
 const MCOL = ['#ffb000', '#00d1c1', '#ff4d8d', '#8be04e', '#4da3ff', '#ff7a1a', '#c69cff'];
 const SWATCH = [...MCOL, '#e53935', '#2e7d32', '#f4f4f4'], ALPHA0 = 0.25;
 const rgba = (hex, a) => { const h = hex.replace('#', ''), n = parseInt(h.length === 3 ? h.replace(/./g, '$&$&') : h, 16); return `rgba(${n >> 16 & 255},${n >> 8 & 255},${n & 255},${a})`; };
@@ -640,6 +640,11 @@ function scanFixed(id, o) {
     const elong = gr.len / Math.max(1, gr.wid), fill = gr.n / Math.max(1, gr.len * gr.wid);
     if (elong < 9 || fill < 0.3 || gr.len < 25) continue;
     let sc = Math.min(1, elong / 18) * Math.min(1, fill / 0.85);
+    // Farbe und Abhebung prüfen: ein Maßstab ist ein eigenständiges, kräftig gefärbtes Objekt – keine Linie innerhalb
+    // einer gleichfarbigen Fläche (z. B. Zellstreifen von Solarmodulen, Fensterrahmen)
+    const ct = barContrast(id, gr, o.hue, o.auto ? 20 : 24);
+    if (ct.side > 0.45) continue;
+    if (o.auto && (ct.v < 0.4 || ct.s < 0.45)) continue;
     if (o.expPx) { const r = gr.len / o.expPx; if (r < 0.6 || r > 1.65) continue; sc *= Math.exp(-Math.abs(Math.log(r)) * 3); }
     else sc *= Math.min(1, gr.len / 120);
     if (!o.auto) sc *= 1.1;
@@ -648,6 +653,18 @@ function scanFixed(id, o) {
     out.push({ p1: [g.mx + g.ex * gr.t0, g.my + g.ey * gr.t0], p2: [g.mx + g.ex * gr.t1, g.my + g.ey * gr.t1], len: gr.len, wid: gr.wid, hue: gr.hue, score: sc, seed: [sd.g.mx, sd.g.my] });
   }
   return out.filter(c => c.score > 0.22).sort((a, b) => b.score - a.score);
+}
+function barContrast(id, gr, hue, tol) {
+  const g = gr.g, w = id.width, h = id.height, d = id.data, off = gr.wid * 1.5 + 3;
+  const hsv = (x, y) => { x = Math.round(x); y = Math.round(y); if (x < 0 || y < 0 || x >= w || y >= h) return null; const q = (y * w + x) * 4, r = d[q], gg = d[q + 1], b = d[q + 2], mx = Math.max(r, gg, b), mn = Math.min(r, gg, b), df = mx - mn; let hh = 0; if (df) { hh = mx === r ? (gg - b) / df : mx === gg ? (b - r) / df + 2 : (r - gg) / df + 4; hh = (hh * 60 + 360) % 360; } return { h: hh, s: mx ? df / mx : 0, v: mx / 255, df }; };
+  const match = c => { if (!c || c.df < 18 || c.s < 0.38 || c.v < 0.22) return false; let dh = Math.abs(c.h - hue); if (dh > 180) dh = 360 - dh; return dh <= tol; };
+  const vs = [], ss = []; let side = 0, ns = 0;
+  for (let t = gr.t0 + 2; t <= gr.t1 - 2; t += 1) {
+    const x = g.mx + g.ex * t, y = g.my + g.ey * t, c = hsv(x, y);
+    if (match(c)) { vs.push(c.v); ss.push(c.s); }
+    for (const sg of [-1, 1]) { const q = hsv(x - g.ey * off * sg, y + g.ex * off * sg); if (q) { ns++; if (match(q)) side++; } }
+  }
+  return { v: vs.length ? median(vs) : 0, s: ss.length ? median(ss) : 0, side: ns ? side / ns : 1 };
 }
 // Präzise Vermessung in Vollauflösung: Achse aus Momenten, Enden aus dem Längsprofil (subpixel)
 function detectBar(id, o) {
@@ -805,6 +822,10 @@ function matchPair(A, B, guide) {
   const r = ransacSim(P, Q, thr);
   if (!r || r.inl.length < (guide ? 12 : 15)) return null;
   const sc = Math.hypot(r.sr, r.si);
+  // entartete Zuordnung (viele Punkte auf eine Stelle) oder unplausibler Maßstabssprung zwischen Bildern eines Flugs
+  if (!(sc > 0.5 && sc < 2)) return null;
+  const spr = (X, k0, W, H) => { let mx = 0, my = 0; for (const k of r.inl) { mx += X[2 * k]; my += X[2 * k + 1]; } mx /= r.inl.length; my /= r.inl.length; let v = 0; for (const k of r.inl) v += (X[2 * k] - mx) ** 2 + (X[2 * k + 1] - my) ** 2; return Math.sqrt(v / r.inl.length) / Math.min(W, H); };
+  if (spr(P, 0, A.W, A.H) < 0.04 || spr(Q, 0, B.W, B.H) < 0.04) return null;
   if (guide) {
     // Ergebnis muss zur Vorhersage passen (Bildmitte von A in B)
     const pc = toI(B, ...toW(A, A.W / 2, A.H / 2, guide.TA), guide.TB), cx = A.W / 2, cy = A.H / 2;
@@ -933,17 +954,44 @@ function solve(hg = S.hg) {
   // hg: Höhenraster (gemeinsame Ausgleichung von Bildlage und Gelände) oder null (ebene Lösung)
   const ims = S.images, N = ims.length; if (!N) return;
   const idx = new Map(ims.map((m, k) => [m.id, k]));
-  const anyGps = ims.some(m => m.hasGps);
   const cals = S.calibs.filter(c => c.on && idx.has(c.img) && calLen(c) > 0);
   const G = hg ? hg.nx * hg.ny : 0, hn = new Float64Array(G);
   const hAtG = (x, y) => { const fx = clamp((x - hg.x0) / hg.cs, 0, hg.nx - 1.001), fy = clamp((y - hg.y0) / hg.cs, 0, hg.ny - 1.001), ix = fx | 0, iy = fy | 0, ax = fx - ix, ay = fy - iy, n0 = iy * hg.nx + ix; return [[n0, n0 + 1, n0 + hg.nx, n0 + hg.nx + 1], [(1 - ax) * (1 - ay), ax * (1 - ay), (1 - ax) * ay, ax * ay]]; };
   const hval = (x, y) => { const [ns, ws] = hAtG(x, y); return ns.reduce((s, n, q) => s + hn[n] * ws[q], 0); };
-  let cur = ims.map(m => ({ ...m.T0 }));
-  const rw = new Map(); for (const pr of S.pairs) pr.fit = null;
-  for (let it = 0; it < (G ? 6 : 4); it++) {
+  // Geländelösung ab der ebenen Lösung linearisieren (ohne GPS ist die Startlage T0 nur eine Bildreihe)
+  let cur = ims.map(m => ({ ...(G && m.Ts ? m.Ts : m.T0) }));
+  const start = cur.map(c => ({ ...c }));
+  // Bezug je Bildblock ohne GPS: erstes Bild des Blocks festhalten (sonst ist die Lage des Blocks unbestimmt)
+  const cp = ims.map((_, k) => k), cf = x => { while (cp[x] !== x) x = cp[x] = cp[cp[x]]; return x; };
+  for (const pr of S.pairs) { if (pr.off) continue; const i = idx.get(pr.a), j = idx.get(pr.b); if (i != null && j != null) cp[cf(i)] = cf(j); }
+  const gpsC = new Set(), anc = new Set(), seenC = new Set();
+  ims.forEach((m, k) => { if (m.hasGps) gpsC.add(cf(k)); });
+  const ancOf = new Map();
+  ims.forEach((m, k) => { const r = cf(k); if (!gpsC.has(r) && !seenC.has(r)) { seenC.add(r); anc.add(k); ancOf.set(r, k); } });
+  const rw = new Map(), dk = new Map(); for (const pr of S.pairs) pr.fit = null;
+  for (let it = 0; it < (G ? 10 : 4); it++) {
     const M = 4 * N + G, A = new Float64Array(M * M), B = new Float64Array(M);
     const add = (ix, cf, y, w) => { for (let p = 0; p < ix.length; p++) { const wp = w * cf[p]; B[ix[p]] += wp * y; for (let q = 0; q < ix.length; q++) A[ix[p] * M + ix[q]] += wp * cf[q]; } };
-    if (G) for (const c of cals) { const k = idx.get(c.img), m = ims[k]; [c.h1, c.h2] = [c.p1, c.p2].map((p, e) => it ? hval(...toW(m, p[0], p[1], cur[k])) + ((e ? c.dh2 : c.dh1) || 0) : 0); }
+    if (G) for (const c of cals) { const k = idx.get(c.img), m = ims[k]; [c.h1, c.h2] = [c.p1, c.p2].map((p, e) => { const hs = e ? c.hs2 : c.hs1; return hs != null ? hs : it ? hval(...toW(m, p[0], p[1], cur[k])) : 0; }); }
+    // robuste Skala: Toleranz folgt der tatsächlichen Streuung (echte Aufnahmen mit Gebäuden passen anfangs deutlich
+    // schlechter als das Messrauschen) und wird mit besserem Höhenmodell von selbst enger
+    let rsc = 1; const tw = new Float64Array(G);
+    if (G && it) {
+      const rr = [];
+      for (const pr of S.pairs) {
+        if (pr.off) continue; const i = idx.get(pr.a), j = idx.get(pr.b); if (i == null || j == null) continue;
+        const Ai = ims[i], Bj = ims[j], Hi = camH(Ai, cur[i]), Hj = camH(Bj, cur[j]); if (!(Hi > 0 && Hj > 0)) continue;
+        const sp = 0.9 / Math.min(Ai.mr || 0.2, Bj.mr || 0.2) * (Math.hypot(Ai.T0.a, Ai.T0.b) + Math.hypot(Bj.T0.a, Bj.T0.b)) / 2 / NORM, n = Math.min(pr.np ?? pr.P.length / 2, pr.P.length / 2);
+        for (let k = 0; k < n; k++) {
+          const ci = cur[i], cj = cur[j], Pi = toW(Ai, pr.P[2 * k], pr.P[2 * k + 1], ci), Pj = toW(Bj, pr.Q[2 * k], pr.Q[2 * k + 1], cj);
+          const gx = (Pi[0] - ci.tx) / Hi - (Pj[0] - cj.tx) / Hj, gy = (Pi[1] - ci.ty) / Hi - (Pj[1] - cj.ty) / Hj, h = hval((Pi[0] + Pj[0]) / 2, (Pi[1] + Pj[1]) / 2);
+          const gn = Math.hypot(gx, gy) || 1e-9, rx = Pi[0] - Pj[0] - h * gx, ry = Pi[1] - Pj[1] - h * gy;
+          rr.push(Math.abs(-rx * gy + ry * gx) / gn / sp);
+        }
+      }
+      rsc = rr.length ? Math.max(1, median(rr) / 0.674) : 1; S.rscale = rsc;
+      if (it >= 6 && rsc < 1.15) break;
+    }
     for (const pr of S.pairs) {
       if (pr.off) continue;
       const i = idx.get(pr.a), j = idx.get(pr.b); if (i == null || j == null) continue;
@@ -966,11 +1014,25 @@ function solve(hg = S.hg) {
         const ci = cur[i], cj = cur[j], Pi = toW(Ai, P[2 * k], P[2 * k + 1], ci), Pj = toW(Bj, Q[2 * k], Q[2 * k + 1], cj);
         const gx = (Pi[0] - ci.tx) / Hi - (Pj[0] - cj.tx) / Hj, gy = (Pi[1] - ci.ty) / Hi - (Pj[1] - cj.ty) / Hj;
         const [ns, ws] = hAtG((Pi[0] + Pj[0]) / 2, (Pi[1] + Pj[1]) / 2), ww = w * wr[k];
+        // Zerlegung in Richtung der Parallaxe (e) und quer dazu: quer bestimmt nur die Bildlage, längs auch die Höhe.
+        // Einzelpunkte dürfen in der Höhe vom glatten Raster abweichen (Dächer, Mauern, Bäume): Abweichung dk je Punkt,
+        // iterativ geschätzt (robust, ähnlich Cauchy) – sie schwächt nur die Längskomponente dieses Punkts.
+        const gn = Math.hypot(gx, gy) || 1e-9, ex = gx / gn, ey = gy / gn;
+        let dks = dk.get(pr); if (!dks) dk.set(pr, dks = new Float32Array(n).fill(SIG_H0));
         // robust: grobe Ausreißer fallen heraus; Zusatzpunkte (Parallaxe) zählen nur, wenn sie zum Höhenmodell passen
-        if (it) { const h = ns.reduce((s, nn, q) => s + hn[nn] * ws[q], 0), rx = Pi[0] - Pj[0] - h * gx, ry = Pi[1] - Pj[1] - h * gy, r = Math.hypot(rx, ry) / sp; wr[k] = k >= (pr.np ?? n) ? (r < 3 ? 1 : 0) : r < 3 ? 1 : r < 6 ? 3 / r : 0; }
+        if (it) {
+          const h = ns.reduce((s, nn, q) => s + hn[nn] * ws[q], 0), rx = Pi[0] - Pj[0] - h * gx, ry = Pi[1] - Pj[1] - h * gy;
+          const ra = rx * ex + ry * ey, rc = -rx * ey + ry * ex;
+          dks[k] = clamp(0.7 * Math.abs(ra) / gn, SIG_H0, 50);
+          const r = Math.hypot(rc, ra * sp / Math.sqrt(sp * sp + dks[k] * dks[k] * gn * gn)) / sp / rsc;
+          wr[k] = k >= (pr.np ?? n) ? (r < 3 ? 1 : 0) : r < 3 ? 1 : r < 6 ? 3 / r : 0;
+        }
         if (!wr[k]) continue;
-        add([4 * i, 4 * i + 1, 4 * i + 2, 4 * j, 4 * j + 1, 4 * j + 2, ...ns.map(nn => 4 * N + nn)], [ui, -vi, 1, -uj, vj, -1, ...ws.map(x => -gx * x)], 0, ww);
-        add([4 * i, 4 * i + 1, 4 * i + 3, 4 * j, 4 * j + 1, 4 * j + 3, ...ns.map(nn => 4 * N + nn)], [vi, ui, 1, -vj, -uj, -1, ...ws.map(x => -gy * x)], 0, ww);
+        const wl = ww / (1 + (dks[k] * gn / sp) ** 2);
+        for (let q = 0; q < 4; q++) tw[ns[q]] += ws[q] * wl / w;
+        // quer (ohne Höhe) und längs (mit Höhe), jeweils als Linearkombination der x- und y-Gleichung
+        add([4 * i, 4 * i + 1, 4 * i + 2, 4 * i + 3, 4 * j, 4 * j + 1, 4 * j + 2, 4 * j + 3], [-ey * ui + ex * vi, ey * vi + ex * ui, -ey, ex, ey * uj - ex * vj, -ey * vj - ex * uj, ey, -ex], 0, ww);
+        add([4 * i, 4 * i + 1, 4 * i + 2, 4 * i + 3, 4 * j, 4 * j + 1, 4 * j + 2, 4 * j + 3, ...ns.map(nn => 4 * N + nn)], [ex * ui + ey * vi, -ex * vi + ey * ui, ex, ey, -ex * uj - ey * vj, ex * vj - ey * uj, -ex, -ey, ...ws.map(x => -gn * x)], 0, wl);
       }
     }
     if (G) {
@@ -983,52 +1045,75 @@ function solve(hg = S.hg) {
         add([o + n0], [1], 0, 1 / 30 ** 2);
       }
       const dn = new Map(); let cnt = 0;
-      for (const c of cals) { const k = idx.get(c.img), m = ims[k]; for (const p of [c.p1, c.p2]) { const [ns, wq] = hAtG(...toW(m, p[0], p[1], cur[k])); ns.forEach((nn, q) => dn.set(nn, (dn.get(nn) || 0) + wq[q])); cnt++; } }
-      if (!cnt) { const all = new Map(); for (let n0 = 0; n0 < G; n0++) all.set(n0, 1); dn.clear(); all.forEach((v, kk) => dn.set(kk, v)); cnt = G; }
+      for (const c of cals) { const k = idx.get(c.img), m = ims[k]; if (!gpsC.has(cf(k))) continue; for (const p of [c.p1, c.p2]) { const [ns, wq] = hAtG(...toW(m, p[0], p[1], cur[k])); ns.forEach((nn, q) => dn.set(nn, (dn.get(nn) || 0) + wq[q])); cnt++; } }
+      // ohne Maßstab: Bezug = mittlere Höhe dort, wo Verknüpfungspunkte liegen (leere Zellen sind frei und dürfen den Bezug nicht tragen)
+      if (!cnt) { dn.clear(); let tsum = 0; for (let n0 = 0; n0 < G; n0++) tsum += tw[n0]; for (let n0 = 0; n0 < G; n0++) if (tw[n0] > 0) dn.set(n0, tw[n0] / tsum); cnt = 1; if (!dn.size) { for (let n0 = 0; n0 < G; n0++) dn.set(n0, 1 / G); } }
       add([...dn.keys()].map(nn => o + nn), [...dn.values()].map(v => v / cnt), 0, 1 / 0.01 ** 2);
     }
     ims.forEach((m, k) => {
-      const t0 = m.T0, c = cur[k], s0 = Math.hypot(t0.a, t0.b), th0 = Math.atan2(t0.b, t0.a);
+      // Bezugsbild eines Blocks ohne GPS: Lage, Drehung und Maßstab am Startwert festhalten (sonst schrumpft die Lösung
+      // gegen null); der Block wird danach exakt auf seine Maßstäbe skaliert
+      const anchor = anc.has(k), t0 = anchor ? start[k] : m.T0, c = cur[k], s0 = Math.hypot(t0.a, t0.b), th0 = Math.atan2(t0.b, t0.a);
       const sc = Math.hypot(c.a, c.b), ph = Math.atan2(c.b, c.a), ux = c.a / sc, uy = c.b / sc;
-      add([4 * k, 4 * k + 1], [ux, uy], s0, 1 / (((m.gsdOk ? SIG_SCALE : 0.5) * s0) ** 2));
-      const anchor = !anyGps && k === 0;
+      add([4 * k, 4 * k + 1], [ux, uy], s0, 1 / (((anchor ? 1e-4 : m.gsdOk ? SIG_SCALE : 0.5) * s0) ** 2));
       const sr = anchor ? 1e-4 : m.yawOk ? SIG_ROT : Math.PI;
       add([4 * k, 4 * k + 1], [-uy / sc, ux / sc], wrapA(th0 - ph), 1 / sr ** 2);
-      const st = m.hasGps ? (m.sigGps || SIG_GPS) : anchor ? 1e-3 : 1e4;
-      add([4 * k + 2], [1], t0.tx, 1 / st ** 2); add([4 * k + 3], [1], t0.ty, 1 / st ** 2);
+      // ohne GPS: in der Geländelösung die Lage der ebenen Lösung als Ersatz-GPS (sonst lassen sich Aufnahmeabstände
+      // gegen Höhen tauschen – im Grenzfall fallen alle Kameras auf einen Punkt und alle Höhen auf Kamerahöhe)
+      // (Ersatz-GPS mit dem aktuellen Blockmaßstab skaliert: ein später gesetzter Maßstab ändert die Größe des Blocks)
+      let tp = t0;
+      if (!m.hasGps && G && m.Tp) { const ak = ancOf.get(cf(k)), Ap = ak != null ? ims[ak].Tp : null; if (Ap) { const f = Math.hypot(cur[ak].a, cur[ak].b) / Math.hypot(Ap.a, Ap.b); tp = { tx: Ap.tx + f * (m.Tp.tx - Ap.tx), ty: Ap.ty + f * (m.Tp.ty - Ap.ty) }; } else tp = m.Tp; }
+      const st = m.hasGps ? (m.sigGps || SIG_GPS) : anchor ? 1e-3 : G && m.Tp ? SIG_GPS : 1e4;
+      add([4 * k + 2], [1], tp.tx, 1 / st ** 2); add([4 * k + 3], [1], tp.ty, 1 / st ** 2);
     });
-    // Maßstab: |T| = L / Pixellänge · NORM  (harte Bedingung über kleine Standardabweichung)
+    // Maßstab: |T| = L / Pixellänge · NORM  (harte Bedingung über kleine Standardabweichung); Blöcke ohne GPS werden
+    // stattdessen am Ende exakt auf die Maßstäbe skaliert
     for (const c of cals) {
-      const k = idx.get(c.img), cg = calGeom(c, ims[k]), lp = Math.hypot(cg.p2[0] - cg.p1[0], cg.p2[1] - cg.p1[1]); if (lp < 5) continue;
+      if (!gpsC.has(cf(idx.get(c.img)))) continue;
+      const k = idx.get(c.img), cg = calGeom(c, ims[k], cur[k]), lp = Math.hypot(cg.p2[0] - cg.p1[0], cg.p2[1] - cg.p1[1]); if (lp < 5) continue;
       const sb = cg.L / lp * NORM, sd = sb * Math.SQRT2 * c.sigPx / lp, cc = cur[k], sc = Math.hypot(cc.a, cc.b);
       add([4 * k, 4 * k + 1], [cc.a / sc, cc.b / sc], sb, 1 / sd ** 2);
     }
     const x = cholSolve(A, B, M);
     if (!x.every(Number.isFinite)) break;
     cur = ims.map((m, k) => ({ a: x[4 * k], b: x[4 * k + 1], tx: x[4 * k + 2], ty: x[4 * k + 3] }));
+    if (window.__DAtrace) { const sx = cur.map(c => c.tx), sy = cur.map(c => c.ty), hh = Array.from(x.slice(4 * N)); console.log('it', it, 'G', G, 'rsc', rsc.toFixed(2), 'txr', (Math.max(...sx) - Math.min(...sx)).toFixed(2), 'tyr', (Math.max(...sy) - Math.min(...sy)).toFixed(2), 'sc', cur.slice(0, 3).map(c => Math.hypot(c.a, c.b).toFixed(2)).join(','), 'h', G ? Math.min(...hh).toFixed(2) + '..' + Math.max(...hh).toFixed(2) : ''); }
     for (let n0 = 0; n0 < G; n0++) hn[n0] = x[4 * N + n0];
   }
   // Anteil der Verknüpfungspunkte, die zur Lösung passen (grobe Fehlverknüpfung: kaum einer)
   for (const [pr, wr] of rw) { const np = Math.min(pr.np ?? wr.length, wr.length); let c = 0; for (let k = 0; k < np; k++) if (wr[k] > 0) c++; pr.fit = np ? c / np : 1; }
-  if (G) { hg.h = hn; for (const c of cals) { const k = idx.get(c.img), m = ims[k]; [c.h1, c.h2] = [c.p1, c.p2].map((p, e) => hval(...toW(m, p[0], p[1], cur[k])) + ((e ? c.dh2 : c.dh1) || 0)); } }
+  const barH = () => { if (G) { hg.h = hn; for (const c of cals) { const k = idx.get(c.img), m = ims[k]; [c.h1, c.h2] = [c.p1, c.p2].map((p, e) => { const hs = e ? c.hs2 : c.hs1; return hs != null ? hs : hval(...toW(m, p[0], p[1], cur[k])); }); } } };
+  barH();
   // Block für Block exakt auf die Maßstäbe zurückführen: die lineare Ausgleichung zieht den Maßstab
   // bei verrauschten Verknüpfungspunkten systematisch leicht zusammen (Gleichungen sind bei Maßstab 0 trivial erfüllt).
   const par = ims.map((_, k) => k), fd = x => { while (par[x] !== x) x = par[x] = par[par[x]]; return x; };
   for (const pr of S.pairs) { if (pr.off) continue; const i = idx.get(pr.a), j = idx.get(pr.b); if (i != null && j != null) par[fd(i)] = fd(j); }
   const groups = new Map(); ims.forEach((_, k) => { const r = fd(k); if (!groups.has(r)) groups.set(r, []); groups.get(r).push(k); });
+  // größter Block ohne GPS: das Höhenraster skaliert mit (Höhen und Lage stehen im selben Maßstab)
+  let bigNoGps = null; for (const ks of groups.values()) if (!ks.some(k => ims[k].hasGps) && (!bigNoGps || ks.length > bigNoGps.length)) bigNoGps = ks;
   for (const ks of groups.values()) {
     const set = new Set(ks.map(k => ims[k].id));
     const cs = cals.filter(c => set.has(c.img));
     let f;
     if (cs.length) {
-      let num = 0, den = 0;
-      for (const c of cs) { const k = idx.get(c.img), m = ims[k], cg = calGeom(c, m), p1 = toW(m, ...cg.p1, cur[k]), p2 = toW(m, ...cg.p2, cur[k]); num += cg.L; den += Math.hypot(p2[0] - p1[0], p2[1] - p1[1]); }
-      f = num / den;
-    } else f = median(ks.map(k => Math.hypot(ims[k].T0.a, ims[k].T0.b) / Math.hypot(cur[k].a, cur[k].b)));
+      // Verhältnis Höhe/Kamerahöhe ist vom Maßstab unabhängig: Höhenkorrektur der Maßstabsenden gilt schon vor dem Skalieren
+      // robustes Mittel der Einzelverhältnisse: ein einzelner fehlerhafter Maßstab verzieht den Block nicht
+      const rs = [];
+      for (const c of cs) { const k = idx.get(c.img), m = ims[k], cg = calGeom(c, m, cur[k]), p1 = toW(m, ...cg.p1, cur[k]), p2 = toW(m, ...cg.p2, cur[k]), dw = Math.hypot(p2[0] - p1[0], p2[1] - p1[1]); if (dw > 0) rs.push([cg.L / dw, cg.L / Math.max(0.3, c.sigPx)]); }
+      // gewichtetes Mittel der mittleren Hälfte (ruhiger als der Median, Ausreißer bleiben außen vor)
+      rs.sort((x, y) => x[0] - y[0]); const tw2 = rs.reduce((a, r) => a + r[1], 0); let acc = 0, sn = 0, sd = 0;
+      for (const r of rs) { const lo = Math.max(acc, tw2 / 4), hi = Math.min(acc + r[1], 3 * tw2 / 4); if (hi > lo) { sn += (hi - lo) * r[0]; sd += hi - lo; } acc += r[1]; }
+      f = sd > 0 ? sn / sd : rs.length ? rs[rs.length >> 1][0] : NaN;
+    } else f = median(ks.map(k => Math.hypot(start[k].a, start[k].b) / Math.hypot(cur[k].a, cur[k].b)));
     if (!Number.isFinite(f) || f <= 0) continue;
     const px = ks.reduce((s, k) => s + cur[k].tx, 0) / ks.length, py = ks.reduce((s, k) => s + cur[k].ty, 0) / ks.length;
     for (const k of ks) { const c = cur[k]; cur[k] = { a: c.a * f, b: c.b * f, tx: px + (c.tx - px) * f, ty: py + (c.ty - py) * f }; }
+    if (G && ks === bigNoGps && Math.abs(f - 1) > 1e-9) {
+      hg.x0 = px + (hg.x0 - px) * f; hg.y0 = py + (hg.y0 - py) * f; hg.cs *= f; hg.sSmooth *= f; for (let n0 = 0; n0 < G; n0++) hn[n0] *= f;
+      for (const c of cs) { if (c.hs1 != null) c.hs1 *= f; if (c.hs2 != null) c.hs2 *= f; }
+    }
   }
+  barH();
   ims.forEach((m, k) => m.Ts = cur[k]);
 }
 function pairResiduals() {
@@ -1068,6 +1153,29 @@ function pruneBlunders() {
     if (!n) return;
   }
 }
+// Ohne Flughöhe fehlt der Erwartungswert für die Länge im Bild. Automatisch gefundene Maßstäbe werden dann
+// über die Bildverknüpfung gegeneinander geprüft: nur eine übereinstimmende Mehrheit bleibt aktiv.
+function checkAutoBars() {
+  const auto = S.calibs.filter(c => c.on && c.method.startsWith('auto') && !c.userSet && imgById(c.img) && !imgById(c.img).gsdOk);
+  if (!auto.length) return;
+  for (const c of auto) c.on = false;
+  solve(null); components2();
+  for (const c of auto) c.on = true;
+  const byC = new Map();
+  for (const c of auto) {
+    const m = imgById(c.img), p1 = toW(m, ...c.p1, m.Ts), p2 = toW(m, ...c.p2, m.Ts), d = Math.hypot(p2[0] - p1[0], p2[1] - p1[1]);
+    c.kq = calLen(c) / d; const k = S.comp[m.id]; if (!byC.has(k)) byC.set(k, []); byC.get(k).push(c);
+  }
+  for (const cs of byC.values()) {
+    if (cs.length < 2) continue;
+    let best = [];
+    for (const c of cs) { const g = cs.filter(o => Math.abs(Math.log(o.kq / c.kq)) < Math.log(1.12)); if (g.length > best.length) best = g; }
+    const ok = best.length >= 2 && best.length * 2 > cs.length ? new Set(best) : new Set();
+    for (const c of cs) if (!ok.has(c)) { c.on = false; c.reject = ok.size ? 'passt nicht zu den anderen Maßstäben' : 'nicht eindeutig (Funde widersprechen sich)'; }
+  }
+  // widersprüchliche Funde ohne jede übereinstimmende Gruppe sind fast sicher keine Maßstäbe: nicht in der Liste behalten
+  S.calibs = S.calibs.filter(c => !(c.reject && c.reject.startsWith('nicht eindeutig')));
+}
 function components2() {
   const par = new Map(S.images.map(m => [m.id, m.id]));
   const f = x => { while (par.get(x) !== x) { par.set(x, par.get(par.get(x))); x = par.get(x); } return x; };
@@ -1096,9 +1204,9 @@ function calibrateAltitude() {
 function camH(m, T = m.Ts || m.T0) { return T && m.fpx > 0 ? Math.hypot(T.a, T.b) / NORM * m.fpx : NaN; }
 const radial = (m, u, v, h, H) => { const f = 1 - h / H; return [m.W / 2 + (u - m.W / 2) * f, m.H / 2 + (v - m.H / 2) * f]; };
 function tiesOf(pr) { return pr.Pc ? { P: pr.Pc, Q: pr.Qc, n: pr.Pc.length / 2, use: pr.use } : { P: pr.P, Q: pr.Q, n: pr.np ?? pr.P.length / 2, use: null }; }
-function calGeom(c, m) {
+function calGeom(c, m, T) {
   // Maßstab mit Höhe: Endpunkte auf die Bezugsebene umgerechnet, waagerechte Länge aus der Gesamtlänge
-  const L = calLen(c), h1 = c.h1 || 0, h2 = c.h2 || 0, H = m ? camH(m) : NaN;
+  const L = calLen(c), h1 = c.h1 || 0, h2 = c.h2 || 0, H = m ? camH(m, T || m.Ts || m.T0) : NaN;
   if (!(H > 0) || (!h1 && !h2)) return { p1: c.p1, p2: c.p2, L };
   return { p1: radial(m, c.p1[0], c.p1[1], h1, H), p2: radial(m, c.p2[0], c.p2[1], h2, H), L: Math.sqrt(Math.max(L * L * 0.25, L * L - (h2 - h1) ** 2)) };
 }
@@ -1138,6 +1246,14 @@ function smoothHeights(pts) {
   }
   return pts.filter(p => !p.out);
 }
+// Modellhöhe an einem Bildpunkt: Die Modellpunkte liegen an ihrer Bodenlage, der Bildpunkt ist um die Parallaxe
+// (Abstand zur Bildmitte · Höhe/Kamerahöhe) nach außen versetzt. Daher die Bodenlage iterativ bestimmen.
+function hModelAt(m, u, v, T = m.T) {
+  const X = toW(m, u, v, T), H = camH(m, T); let r = hModel(X[0], X[1]);
+  if (!r || !(H > 0)) return r;
+  for (let it = 0; it < 3; it++) { const f = 1 - clamp(r.h, -0.45 * H, 0.45 * H) / H, q = hModel(T.tx + (X[0] - T.tx) * f, T.ty + (X[1] - T.ty) * f); if (!q) break; const d = Math.abs(q.h - r.h); r = q; if (d < 0.02) break; }
+  return r;
+}
 function hModel(x, y) {
   if (!S.hgrid) return null;
   for (const r of [3, 6, 12, 25]) {
@@ -1160,7 +1276,7 @@ function applyHeightCorr(pts) {
     const n = pr.P.length / 2, Pc = new Float64Array(2 * n), Qc = new Float64Array(2 * n), use = new Uint8Array(n), l = byPair.get(pr);
     for (let k = 0; k < n; k++) {
       let h = l && l.get(k);
-      if (h == null) { if (k >= (pr.np ?? n)) { Pc[2 * k] = pr.P[2 * k]; Pc[2 * k + 1] = pr.P[2 * k + 1]; Qc[2 * k] = pr.Q[2 * k]; Qc[2 * k + 1] = pr.Q[2 * k + 1]; continue; } const X = toW(A, pr.P[2 * k], pr.P[2 * k + 1], A.Ts), r = hModel(X[0], X[1]); h = r ? r.h : 0; }
+      if (h == null) { if (k >= (pr.np ?? n)) { Pc[2 * k] = pr.P[2 * k]; Pc[2 * k + 1] = pr.P[2 * k + 1]; Qc[2 * k] = pr.Q[2 * k]; Qc[2 * k + 1] = pr.Q[2 * k + 1]; continue; } const r = hModelAt(A, pr.P[2 * k], pr.P[2 * k + 1], A.Ts); h = r ? r.h : 0; }
       const a = radial(A, pr.P[2 * k], pr.P[2 * k + 1], h, HA), b = radial(B, pr.Q[2 * k], pr.Q[2 * k + 1], h, HB);
       Pc[2 * k] = a[0]; Pc[2 * k + 1] = a[1]; Qc[2 * k] = b[0]; Qc[2 * k + 1] = b[1]; use[k] = 1;
     }
@@ -1168,7 +1284,7 @@ function applyHeightCorr(pts) {
   }
 }
 function barHeights() {
-  for (const c of S.calibs) { const m = imgById(c.img); if (!m || !S.hgrid) { c.h1 = c.h2 = 0; continue; } [c.h1, c.h2] = [c.p1, c.p2].map(p => { const X = toW(m, p[0], p[1], m.Ts || m.T0), r = hModel(X[0], X[1]); return r ? r.h : 0; }); }
+  for (const c of S.calibs) { const m = imgById(c.img); if (!m || !S.hgrid) { c.h1 = c.h2 = 0; continue; } [c.h1, c.h2] = [c.p1, c.p2].map(p => { const r = hModelAt(m, p[0], p[1], m.Ts || m.T0); return r ? r.h : 0; }); }
 }
 function terrainModel() {
   // Höhenmodell aus der aktuellen Lösung; Bezug: Höhe der Maßstäbe = 0
@@ -1176,9 +1292,11 @@ function terrainModel() {
   if (pts.length < 30) { S.hpts = S.hgrid = S.hstat = null; return 0; }
   pts = smoothHeights(pts);
   S.hgrid = hGrid(pts, 2);
-  const bh = [];
-  for (const c of S.calibs) { const m = imgById(c.img); if (!c.on || !m) continue; for (const p of [c.p1, c.p2]) { const X = toW(m, p[0], p[1], m.Ts), r = hModel(X[0], X[1]); if (r) bh.push(r.h); } }
-  const ref = bh.length ? bh.reduce((a, b) => a + b, 0) / bh.length : median(pts.map(p => p.hs));
+  // Bildblöcke mit GPS: Bezug sind die Maßstäbe (wie in der Ausgleichung). Ohne GPS bleibt der Bezug der Ausgleichung
+  // (mittlerer Boden), damit Stereo-Höhen, Maßstabshöhen und Modell zusammenpassen.
+  const gc = new Set(S.images.filter(m => m.hasGps).map(m => S.comp[m.id] ?? m.id)), bh = [];
+  for (const c of S.calibs) { const m = imgById(c.img); if (!c.on || !m || !gc.has(S.comp[m.id] ?? m.id)) continue; for (const p of [c.p1, c.p2]) { const r = hModelAt(m, p[0], p[1], m.Ts); if (r) bh.push(r.h); } }
+  const ref = bh.length ? bh.reduce((a, b) => a + b, 0) / bh.length : gc.size ? median(pts.map(p => p.hs)) : 0;
   for (const p of pts) { p.h -= ref; p.hs -= ref; }
   S.hpts = pts; S.hgrid = hGrid(pts, 2); S.hver = (S.hver || 0) + 1; S.hmap = null;
   const hs = pts.map(p => p.hs).sort((a, b) => a - b), q = f => hs[Math.min(hs.length - 1, Math.max(0, Math.round(f * (hs.length - 1))))];
@@ -1198,16 +1316,28 @@ function makeHGrid() {
 }
 async function terrainSolve() {
   for (const pr of S.pairs) pr.Pc = pr.Qc = pr.use = null;
-  for (const c of S.calibs) c.h1 = c.h2 = c.dh1 = c.dh2 = 0;
+  for (const c of S.calibs) { c.h1 = c.h2 = 0; c.hs1 = c.hs2 = null; c.dhDone = false; }
   S.hg = S.hpts = S.hgrid = S.hstat = null; S.hmap = null;
   if (window.__DAnoTerrain || !S.images.some(m => camH(m) > 0) || !S.pairs.some(p => !p.off)) return;
   setProg(0.97, 'Geländehöhen aus Bildparallaxe …'); await tick();
   const hg = makeHGrid(); if (!hg) return;
   const planar = S.images.map(m => ({ ...m.Ts })), rel0 = scaleRel(); S.terrainBad = false;
+  S.images.forEach((m, k) => { m.Tp = m.hasGps ? null : planar[k]; });
   S.hg = hg; solve(); pairResiduals(); applyT();
   // Paare, deren Punkte auch mit Geländemodell kaum passen, sind Fehlverknüpfungen
-  const bl = S.pairs.filter(p => !p.off && p.fit != null && p.fit < 0.3 && !isBridge(p));
-  if (bl.length) { bl.forEach(p => p.off = true); solve(); pairResiduals(); applyT(); }
+  // Passt das glatte Höhenmodell bei den meisten Paaren nicht (z. B. Gebäude, die bei geringer Flughöhe sehr hoch
+  // im Verhältnis sind), ist es selbst unbrauchbar: dann keine Paare verwerfen, sondern die ebene Lösung behalten.
+  const fits = S.pairs.filter(p => !p.off && p.fit != null).map(p => p.fit); S.terrainFit = median(fits);
+  if (!(S.terrainFit >= 0.5)) {
+    S.images.forEach((m, k) => { m.Ts = planar[k]; }); applyT();
+    S.hg = S.hpts = S.hgrid = S.hstat = null; S.terrainBad = true;
+    for (const c of S.calibs) { c.h1 = c.h2 = 0; c.hs1 = c.hs2 = null; }
+    solve(null); pairResiduals(); applyT(); return;
+  }
+  // einzeln entfernen (schlechtestes zuerst), damit keine einzige Verbindung zwischen Bildteilen verloren geht
+  const bl = S.pairs.filter(p => !p.off && p.fit != null && p.fit < 0.3).sort((a, b) => a.fit - b.fit);
+  let nbl = 0; for (const p of bl) if (!isBridge(p)) { p.off = true; nbl++; }
+  if (nbl) { solve(); pairResiduals(); applyT(); }
   // Höhe beider Maßstabsenden genau per Stereo-Korrelation (schon wenige cm Neigung verändern die Länge am Bildrand merklich)
   terrainModel();
   const cs0 = S.calibs.filter(c => c.on && imgById(c.img));
@@ -1215,8 +1345,9 @@ async function terrainSolve() {
     let k = 0;
     for (const c of cs0) {
       setProg(0.98, `Höhe der Maßstabsenden ${++k}/${cs0.length} …`); await tick();
-      const m = imgById(c.img);
-      for (const e of [0, 1]) { const p = e ? c.p2 : c.p1, r = await stereoHeight(m, p[0], p[1]); const g = e ? c.h2 : c.h1; if (r && r.s < 0.08) c[e ? 'dh2' : 'dh1'] = r.h - g; }
+      const m = imgById(c.img), r = await barLineHeights(m, c);
+      if (r) { c.hs1 = r.h1; c.hs2 = r.h2; }
+      c.dhDone = true;
     }
     solve(); pairResiduals(); applyT();
   }
@@ -1227,10 +1358,11 @@ async function terrainSolve() {
     if (bad.length && bad.length < on.length / 2) { bad.forEach(c => { c.on = false; c.reject = 'passt nach der Geländekorrektur nicht zu den anderen Maßstäben'; }); solve(); pairResiduals(); applyT(); }
   }
   // Absicherung: passt die Geländelösung schlechter zu den Maßstäben als die ebene Lösung, gilt die ebene
-  if (S.calibs.some(c => c.on) && scaleRel() > 1.5 * rel0 + 0.002) {
+  S.tsDbg = { rel0, rel1: scaleRel(), dh: S.calibs.map(c => [c.h1, c.h2, c.hs1, c.hs2]) };
+  if (!window.__DAnoGuard && S.calibs.some(c => c.on) && scaleRel() > 1.5 * rel0 + 0.002) {
     S.images.forEach((m, k) => { m.Ts = planar[k]; }); applyT();
     S.hg = S.hpts = S.hgrid = S.hstat = null; S.terrainBad = true;
-    for (const c of S.calibs) c.h1 = c.h2 = c.dh1 = c.dh2 = 0; for (const pr of S.pairs) pr.Pc = pr.Qc = pr.use = null;
+    for (const c of S.calibs) { c.h1 = c.h2 = 0; c.hs1 = c.hs2 = null; } for (const pr of S.pairs) pr.Pc = pr.Qc = pr.use = null;
     pairResiduals(); return;
   }
   terrainModel(); applyHeightCorr(S.hpts || []); pairResiduals();
@@ -1258,48 +1390,92 @@ function bil(G, x, y) {
 }
 async function stereoHeight(A, u, v) {
   const TA = A.T, HA = camH(A, TA); if (!(HA > 0) || !S.hgrid) return null;
-  const Xa = toW(A, u, v), pri = hModel(Xa[0], Xa[1]) || { h: 0, s: 1 };
-  const hr = clamp(Math.max(2.5, 4 * pri.s, S.hstat ? 0.5 * S.hstat.range : 0), 2.5, 0.35 * HA);
+  const Xa = toW(A, u, v), pri = { ...(hModelAt(A, u, v) || { h: 0, s: 1 }) };
+  // Suchbereich: das grobe Höhenmodell ist an Dachkanten oft um Meter daneben – daher den ganzen plausiblen Bereich
+  // absuchen (die Summierung über mehrere Bilder hält Mehrdeutigkeiten klein)
+  let hlo = pri.h - Math.max(2.5, 4 * pri.s), hhi = pri.h + Math.max(2.5, 4 * pri.s);
+  if (S.hstat) { hlo = Math.min(hlo, S.hstat.lo - 2); hhi = Math.max(hhi, S.hstat.hi + Math.max(3, S.hstat.range)); }
+  hlo = Math.max(hlo, -0.45 * HA); hhi = Math.min(hhi, 0.45 * HA);
+  pri.h = (hlo + hhi) / 2; const hr = (hhi - hlo) / 2;
   const Bs = S.images.filter(B => B !== A && B.fp && camH(B, B.T) > 0 && inPoly(Xa, B.fp))
     .map(B => ({ B, base: Math.hypot(B.T.tx - TA.tx, B.T.ty - TA.ty), dc: Math.hypot(B.T.tx - Xa[0], B.T.ty - Xa[1]) }))
-    .filter(o => o.base > 0.12 * HA).sort((a, b) => a.dc - b.dc).slice(0, 3);
-  if (!Bs.length) return null;
+    .filter(o => o.base > 0.12 * HA).sort((a, b) => a.dc - b.dc).slice(0, 5);
+  const why = t => { if (window.__DAsd) window.__DAsd.push(t); return null; };
+  if (!Bs.length) return why('keine Nachbarbilder');
   const GA = await grayOf(A), ra = GA.r, gw = Math.hypot(TA.a, TA.b) / NORM / ra;
   const R = 10, st = Math.max(1, 0.9 / (2 * R) / gw), n = (2 * R + 1) ** 2, tpl = new Float32Array(n);
   let k = 0, sm = 0, sq = 0;
   for (let j = -R; j <= R; j++) for (let i = -R; i <= R; i++) { const val = bil(GA, u * ra + i * st, v * ra + j * st); if (!Number.isFinite(val)) return null; tpl[k++] = val; sm += val; }
   for (k = 0; k < n; k++) { tpl[k] -= sm / n; sq += tpl[k] * tpl[k]; }
-  if (Math.sqrt(sq / n) < 3) return null;
-  const tn = Math.sqrt(sq), d = st / ra, res = [];
+  if (Math.sqrt(sq / n) < 3) return why('kein Kontrast');
+  const tn = Math.sqrt(sq), d = st / ra, prep = [];
   for (const { B } of Bs) {
     const TB = B.T, HB = camH(B, TB), GB = await grayOf(B), rb = GB.r;
     const mapAB = (ua, va, h) => { const X = toW(A, ua, va), fa = 1 - h / HA, fb = 1 - h / HB, gx = TA.tx + (X[0] - TA.tx) * fa, gy = TA.ty + (X[1] - TA.ty) * fa, q = toI(B, TB.tx + (gx - TB.tx) / fb, TB.ty + (gy - TB.ty) / fb, TB); return [q[0] * rb, q[1] * rb]; };
     const at = h => { const c = mapAB(u, v, h), ex = mapAB(u + d, v, h), ey = mapAB(u, v + d, h); return [c[0], c[1], ex[0] - c[0], ex[1] - c[1], ey[0] - c[0], ey[1] - c[1]]; };
     const c0 = at(pri.h), c1 = at(pri.h + 1), dq = Math.hypot(c1[0] - c0[0], c1[1] - c0[1]); if (dq < 0.5) continue;
-    const nx = -(c1[1] - c0[1]) / dq, ny = (c1[0] - c0[0]) / dq;
-    let dh = 0.5 / dq, ns = Math.ceil(2 * hr / dh); if (ns > 1500) { ns = 1500; dh = 2 * hr / ns; }
-    const ncc = (h, o) => {
-      const [cx0, cy0, ax, ay, bx, by] = at(h), cx = cx0 + nx * o, cy = cy0 + ny * o;
-      let k = 0, s1 = 0, s2 = 0, sp = 0;
-      for (let j = -R; j <= R; j++) for (let i = -R; i <= R; i++) { const val = bil(GB, cx + i * ax + j * bx, cy + i * ay + j * by); if (val !== val) return -2; s1 += val; s2 += val * val; sp += val * tpl[k++]; }
-      const vv = s2 - s1 * s1 / n; return vv > 1e-6 ? sp / (Math.sqrt(vv) * tn) : -2;
-    };
-    const sc = new Float32Array(ns + 1), so = new Int8Array(ns + 1);
-    let bs = -1, bv = -2;
-    for (let t = 0; t <= ns; t++) { const h = pri.h - hr + t * dh; let b = -2, bo = 0; for (let o = -2; o <= 2; o++) { const val = ncc(h, o); if (val > b) { b = val; bo = o; } } sc[t] = b; so[t] = bo; if (b > bv) { bv = b; bs = t; } }
-    if (bv < 0.6 || bs <= 0 || bs >= ns) continue;
-    let sec = -2; const gap = Math.max(6, Math.ceil(0.4 / dh));
-    for (let t = 0; t <= ns; t++) if (Math.abs(t - bs) > gap && sc[t] > sec) sec = sc[t];
-    if (sec > bv - 0.04) continue;
-    const y0 = ncc(pri.h - hr + (bs - 1) * dh, so[bs]), y1 = bv, y2 = ncc(pri.h - hr + (bs + 1) * dh, so[bs]);
-    const den = y0 - 2 * y1 + y2, off = den < 0 ? clamp(0.5 * (y0 - y2) / den, -1, 1) : 0;
-    res.push({ h: pri.h - hr + (bs + off) * dh, s: (0.25 + (1 - bv)) / dq, c: bv });
+    prep.push({ GB, at, dq, nx: -(c1[1] - c0[1]) / dq, ny: (c1[0] - c0[0]) / dq });
   }
-  if (!res.length) return null;
-  const md = median(res.map(r => r.h)), ok = res.filter(r => Math.abs(r.h - md) <= Math.max(0.2, 3 * r.s));
-  let sw = 0, sh = 0; for (const r of ok) { sw += 1 / r.s ** 2; sh += r.h / r.s ** 2; }
-  const h = sh / sw, spread = ok.length > 1 ? Math.sqrt(ok.reduce((a, r) => a + (r.h - h) ** 2, 0) / (ok.length - 1)) : 0;
-  return { h, s: Math.max(1 / Math.sqrt(sw), spread / Math.sqrt(ok.length), 0.02), n: ok.length };
+  if (!prep.length) return null;
+  // Mehrbild-Stereo: Korrelation aller Nachbarbilder über derselben Höhe aufsummieren. Wiederholmuster (Solarmodule,
+  // Ziegel) erzeugen Scheintreffer bei je Bild verschiedener Höhe, der echte Treffer liegt in allen Bildern gleich.
+  const dqm = Math.max(...prep.map(q => q.dq));
+  let dh = 0.5 / dqm, ns = Math.ceil(2 * hr / dh); if (ns > 1500) { ns = 1500; dh = 2 * hr / ns; }
+  const sc2 = prep.map(() => new Float32Array(ns + 1).fill(-2));
+  const nccOf = (q, h, o) => {
+    const [cx0, cy0, ax, ay, bx, by] = q.at(h), cx = cx0 + q.nx * o, cy = cy0 + q.ny * o, GB = q.GB;
+    let k = 0, s1 = 0, s2 = 0, sp = 0;
+    for (let j = -R; j <= R; j++) for (let i = -R; i <= R; i++) { const val = bil(GB, cx + i * ax + j * bx, cy + i * ay + j * by); if (val !== val) return -2; s1 += val; s2 += val * val; sp += val * tpl[k++]; }
+    const vv = s2 - s1 * s1 / n; return vv > 1e-6 ? sp / (Math.sqrt(vv) * tn) : -2;
+  };
+  const best = (q, h) => { let b = -2; for (let o = -2; o <= 2; o++) { const val = nccOf(q, h, o); if (val > b) b = val; } return b; };
+  prep.forEach((q, qi) => { for (let t = 0; t <= ns; t++) sc2[qi][t] = best(q, pri.h - hr + t * dh); });
+  // je Höhe die besten 60 % der Bilder mitteln: in einzelnen Bildern ist ein Punkt an Kanten oft verdeckt
+  const nb = prep.length, mTop = nb > 2 ? Math.max(2, Math.ceil(0.6 * nb)) : nb, comb = new Float32Array(ns + 1);
+  for (let t = 0; t <= ns; t++) { const v = sc2.map(a => a[t]).filter(x => x > -2).sort((a, b) => b - a); comb[t] = v.length >= mTop ? v.slice(0, mTop).reduce((a, b) => a + b, 0) / mTop : -2; }
+  const score = t => comb[t];
+  let bs = -1, bv = -2;
+  for (let t = 0; t <= ns; t++) { const v0 = score(t); if (v0 > bv) { bv = v0; bs = t; } }
+  if (bv < (nb > 1 ? 0.5 : 0.6)) return why('schwach ' + bv.toFixed(2) + ' nb' + nb);
+  if (bs <= 0 || bs >= ns) return why('Rand pri ' + pri.h.toFixed(1) + '±' + hr.toFixed(1) + ' nb' + nb);
+  let sec = -2; const gap = Math.max(6, Math.ceil(0.4 / dh));
+  for (let t = 0; t <= ns; t++) if (Math.abs(t - bs) > gap) sec = Math.max(sec, score(t));
+  if (sec > bv - (nb > 1 ? 0.03 : 0.04)) return why('mehrdeutig ' + bv.toFixed(2) + '/' + sec.toFixed(2) + ' nb' + nb);
+  const y0 = score(bs - 1), y2 = score(bs + 1), den = y0 - 2 * bv + y2, off = den < 0 ? clamp(0.5 * (y0 - y2) / den, -1, 1) : 0;
+  const dqe = Math.sqrt(prep.map(q => q.dq * q.dq).sort((a, b) => b - a).slice(0, mTop).reduce((a, b) => a + b, 0));
+  return { h: pri.h - hr + (bs + off) * dh, s: Math.max((0.25 + (1 - bv)) / dqe, 0.02), n: nb, c: bv };
+}
+// Höhe eines Messpunkts: gelingt die Stereo-Zuordnung genau am Punkt nicht (gleichförmige Fläche, Verdeckung),
+// dicht daneben suchen (Ring ≈ 20 cm) und den Median nehmen – besser als das grobe Höhenmodell
+async function pointHeight(m, u, v) {
+  const r = await stereoHeight(m, u, v); if (r) return r;
+  const rp = 0.2 / Math.max(1e-4, gsdOf(m)), hs = [];
+  for (let k = 0; k < 6; k++) { const a = k * Math.PI / 3, q = await stereoHeight(m, u + rp * Math.cos(a), v + rp * Math.sin(a)); if (q && q.s < 0.1) hs.push(q.h); }
+  if (hs.length < 2) return null;
+  const h = median(hs), sp = median(hs.map(x => Math.abs(x - h))) * 1.48;
+  return { h, s: Math.max(0.05, sp), n: hs.length, ring: true };
+}
+// Höhe eines Maßstabs: mehrere Stellen entlang der Linie, robuste Gerade (Ausreißer einzelner Stellen fallen heraus)
+async function barLineHeights(m, c) {
+  const pts = [];
+  for (const t of [0, 0.25, 0.5, 0.75, 1]) { const u = c.p1[0] + (c.p2[0] - c.p1[0]) * t, v = c.p1[1] + (c.p2[1] - c.p1[1]) * t, r = await stereoHeight(m, u, v); if (r && r.s < 0.1) pts.push({ t, h: r.h, s: r.s }); }
+  if (!pts.length) return null;
+  const md = median(pts.map(p => p.h)), mad = Math.max(0.1, median(pts.map(p => Math.abs(p.h - md))) * 1.5);
+  const ok = pts.filter(p => Math.abs(p.h - md) <= 3 * mad);
+  const L = calLen(c) || 1;
+  if (ok.length < 2) return { h1: ok[0].h, h2: ok[0].h };
+  let sw = 0, st = 0, sh = 0, stt = 0, sth = 0;
+  for (const p of ok) { const w = 1 / p.s ** 2; sw += w; st += w * p.t; sh += w * p.h; stt += w * p.t * p.t; sth += w * p.t * p.h; }
+  const dd = sw * stt - st * st; let k = dd > 1e-9 ? (sw * sth - st * sh) / dd : 0;
+  k = clamp(k, -0.8 * L, 0.8 * L);
+  // Neigung entlang des Maßstabs: einzelne Stereohöhen streuen um 0,1–0,2 m, das verzieht die Länge abseits der Bildmitte
+  // um mehrere Prozent. Maßstäbe liegen in der Regel nahezu waagerecht (Messstab am Boden, Modulkante parallel zum First):
+  // gemessene Neigung daher nur schwach gewichtet (Vorgabe waagerecht ±5 cm, Messung ±10 cm oder schlechter).
+  const tm = st / sw, hm = sh / sw;
+  const sk = Math.max(0.1, dd > 1e-9 ? Math.sqrt(sw / dd) : 1), sp = 0.05;
+  k = (k / sk ** 2) / (1 / sk ** 2 + 1 / sp ** 2);
+  const h0 = hm - k * tm;
+  return { h1: h0, h2: h0 + k };
 }
 // Höhen der Messpunkte nacheinander im Hintergrund bestimmen
 const hq = []; let hBusy = false;
@@ -1309,7 +1485,7 @@ async function runHeights() {
   try {
     while (hq.length) {
       const p = hq.shift(), m = imgById(p.i); if (!m || !S.hgrid) { if (p) { p.h = undefined; p.hn = 0; } continue; }
-      let r = null; try { r = await stereoHeight(m, p.u, p.v); } catch (e) { console.error(e); }
+      let r = null; try { r = await pointHeight(m, p.u, p.v); } catch (e) { console.error(e); }
       if (r) { p.h = r.h; p.hs = r.s; p.hn = r.n; } else { p.h = undefined; p.hs = undefined; p.hn = 0; }
       if (!hq.length || hq.length % 4 === 0) { refreshMeasures(); draw(); }
     }
@@ -1365,6 +1541,7 @@ async function evaluate() {
     }
     S.hg = null; for (const c of S.calibs) c.h1 = c.h2 = 0; for (const pr of S.pairs) pr.Pc = pr.Qc = pr.use = null;
     setProg(0.9, 'Ausgleichsrechnung …'); await tick();
+    checkAutoBars();
     pruneBlunders(); components2();
     if (cvOk && S.images.length > 2) {
       // zweiter Durchgang: überlappende Bilder ohne (gültige) Verknüpfung gezielt an der berechneten Lage verknüpfen
@@ -1388,6 +1565,8 @@ async function evaluate() {
     }
     applyT();
     await terrainSolve(); applyT();
+    // ohne GPS lagen die Bilder vorher nur nebeneinander: Ansicht auf das berechnete Mosaik einstellen
+    if (!S.images.some(m => m.hasGps)) { fitView(); updateNorth(); }
     queueHeights(allPts(), true);
     const nb = S.calibs.filter(c => c.on).length;
     const withBar = new Set(S.calibs.map(c => c.img)).size;
@@ -1406,7 +1585,30 @@ function hideAlert() { $('#alert').hidden = true; }
 $('#alMan').onclick = () => { hideAlert(); setTool('calib'); toast('Ziehen Sie eine Linie vom Anfang bis zum Ende des Maßstabs. In der Vollauflösung lassen sich die Enden danach genau setzen.', 8000); };
 $('#alCol').onclick = () => { hideAlert(); $('#barColor').focus(); $('#barColor').scrollIntoView({ block: 'center' }); };
 $('#alX').onclick = hideAlert;
-function resolveOnly() { if (!S.hg) barHeights(); calibrateAltitude(); placeInitial(); solve(); pairResiduals(); components2(); applyT(); refresh(); draw(); }
+// nach einer neuen Ausgleichung mit Höhenraster: Geländemodell und Messpunkthöhen im neuen Maßstab
+function refreshTerrain() {
+  if (!S.hg) return;
+  terrainModel(); applyHeightCorr(S.hpts || []); pairResiduals();
+  queueHeights(allPts(), true);
+}
+function resolveOnly() {
+  if (!S.hg) barHeights(); calibrateAltitude(); placeInitial(); solve(); pairResiduals(); components2(); applyT(); refreshTerrain(); refresh(); draw();
+  if (S.hg && S.hgrid && S.calibs.some(c => c.on && !c.dhDone && imgById(c.img))) barStereo();
+}
+// Höhe neuer Maßstabsenden per Stereo-Korrelation (wie in der Geländeauswertung), damit Maßstab und Messpunkte dieselben Höhen nutzen
+async function barStereo() {
+  if (S.busy) return; S.busy = true; refresh();
+  try {
+    for (const c of S.calibs.filter(c => c.on && !c.dhDone && imgById(c.img))) {
+      const m = imgById(c.img);
+      const r = await barLineHeights(m, c);
+      if (r) { c.hs1 = r.h1; c.hs2 = r.h2; }
+      c.dhDone = true;
+    }
+    solve(); pairResiduals(); components2(); applyT(); refreshTerrain();
+  } catch (e) { console.error(e); }
+  S.busy = false; refresh(); draw();
+}
 
 // ---------- Geometrie: Bildumrisse, Nahtlinien (Voronoi nach Bildmitte)
 function updateGeometry() {
@@ -1526,7 +1728,7 @@ function drawHeightMap() {
 }
 function updateHLeg() {
   const el = $('#hleg'), on = S.showH && S.hstat; el.hidden = !on; if (!on) return;
-  el.innerHTML = `Geländehöhe über Maßstab<i style="background:linear-gradient(90deg,${HRAMP.map(c => `rgb(${c})`).join(',')})"></i><span><b>${fmt(S.hstat.lo, 1)} m</b><b>${fmt(S.hstat.hi, 1)} m</b></span>`;
+  el.innerHTML = `Geländehöhe ${hRef()}<i style="background:linear-gradient(90deg,${HRAMP.map(c => `rgb(${c})`).join(',')})"></i><span><b>${fmt(S.hstat.lo, 1)} m</b><b>${fmt(S.hstat.hi, 1)} m</b></span>`;
 }
 function label(t, x, y, col = '#fff', bg = 'rgba(14,18,21,.88)') {
   ctx.font = `600 ${13 * K}px "Barlow Semi Condensed",Barlow,sans-serif`;
@@ -1614,7 +1816,9 @@ function setRot(r, sx = CW / 2, sy = CH / 2) {
 function updateNorth() {
   const r = S.view.rot || 0, deg = Math.round(((r * 180 / Math.PI) % 360 + 360) % 360) % 360;
   $('#northG').setAttribute('transform', `rotate(${(r * 180 / Math.PI).toFixed(2)} 12 12)`);
-  $('#bNorth').setAttribute('aria-label', `Ansicht ${deg}° gedreht – ziehen zum Drehen, klicken für Norden oben`);
+  const ng = S.images.length && !S.images.some(m => m.hasGps);
+  $('#bNorth').setAttribute('aria-label', `Ansicht ${deg}° gedreht – ziehen zum Drehen, klicken für ${ng ? 'Ausgangslage' : 'Norden oben'}`);
+  $('#bNorth').title = ng ? 'Ohne GPS ist die Nordrichtung unbekannt. Ziehen zum freien Drehen, klicken für die Ausgangslage' : 'Nordpfeil: ziehen zum freien Drehen, klicken für Norden oben';
   $('#rotR').value = deg; if (document.activeElement !== $('#rotN')) $('#rotN').value = deg;
 }
 $('#rotR').oninput = e => setRot(+e.target.value * Math.PI / 180);
@@ -1655,9 +1859,10 @@ function ptD(p) {
 }
 // Höhe des Messpunkts über der Maßstabsebene: Stereo-Messung, sonst Geländemodell aus den Verknüpfungspunkten
 function ptH(p) {
-  if (Number.isFinite(p.h)) return { h: p.h, s: p.hs ?? 0.1, src: 'stereo' };
+  // Stereo-Höhen streuen an Kanten und auf sich wiederholenden Mustern (PV-Module) real um 0,1–0,5 m: Unsicherheit nicht unter 0,15 m
+  if (Number.isFinite(p.h)) return { h: p.h, s: Math.max(0.15, p.hs ?? 0.15), src: 'stereo' };
   if (!S.hgrid) return { h: 0, s: 0, src: '' };
-  if (p.hmv !== S.hver) { const X = ptW(p), r = hModel(X[0], X[1]); p.hm = r ? [r.h, r.s] : [0, S.hstat ? S.hstat.range / 2 : 0]; p.hmv = S.hver; }
+  if (p.hmv !== S.hver) { const m = imgById(p.i), r = m ? hModelAt(m, p.u, p.v) : null; p.hm = r ? [r.h, r.s] : [0, S.hstat ? S.hstat.range / 2 : 0]; p.hmv = S.hver; }
   return { h: p.hm[0], s: p.hm[1], src: 'modell' };
 }
 // Lage des Messpunkts am Boden (Versatz durch die Höhe herausgerechnet)
@@ -1696,7 +1901,7 @@ function info(ms) {
   const note = noBar ? ' · Bildblock ohne eigenen Maßstab: Maßstab über Flughöhe übertragen' : '';
   if (ms.type === 'point') {
     const ll = w2ll(...W[0]);
-    return { main: ll ? `${fmt(ll[0], 7)}°, ${fmt(ll[1], 7)}°` : `x ${fmt(W[0][0], 2)} / y ${fmt(-W[0][1], 2)} m`, det: `lokal: ${fmt(W[0][0], 2)} m O, ${fmt(-W[0][1], 2)} m N${hOn ? ` · Höhe ${hTxt(Hs[0])}` : ''} · GPS-Lage ±${fmt(SIG_GPS * 2, 0)} m`, sig: NaN, h: Hs[0].h };
+    return { main: ll ? `${fmt(ll[0], 7)}°, ${fmt(ll[1], 7)}°` : `x ${fmt(W[0][0], 2)} / y ${fmt(-W[0][1], 2)} m`, det: `lokal: ${fmt(W[0][0], 2)} m O, ${fmt(-W[0][1], 2)} m N${hOn ? ` · Höhe ${hTxt(Hs[0])}` : ''}${ll ? ` · GPS-Lage ±${fmt(SIG_GPS * 2, 0)} m` : ' · ohne GPS: lokale Koordinaten, nicht eingenordet'}`, sig: NaN, h: Hs[0].h };
   }
   const closed = ms.type === 'area' && pts.length >= 3;
   const segs = []; let len = 0, sm2 = 0, sc2 = 0;
@@ -2094,17 +2299,21 @@ function rows() {
     return { name: ms.name, typ: { dist: 'Strecke', path: 'Polylinie', area: 'Fläche', point: 'Punkt' }[ms.type], laenge: ms.type === 'area' ? NaN : inf.len, schraeg: ms.type === 'area' || !S.hgrid ? NaN : inf.slope, dh: ms.type === 'area' || !S.hgrid ? NaN : inf.dH, flaeche: inf.A, umfang: ms.type === 'area' ? inf.len : NaN, unsich: inf.sig, ll, W, ms, hs };
   });
 }
+function hRef() { return S.images.some(m => m.hasGps) ? 'über Maßstab' : 'über mittlerem Boden'; }
 function csv(sep = ';') {
   const n = (x, d) => Number.isFinite(x) ? x.toFixed(d).replace('.', ',') : '';
   const q = s => '"' + String(s).replace(/"/g, '""') + '"';
-  return ['Name;Typ;Länge waagerecht [m];Länge schräg [m];Höhenunterschied [m];Fläche [m²];Umfang [m];Unsicherheit 95 %;Punkte (Breite/Länge);Punkthöhen über Maßstab [m]'].concat(rows().map(r => [q(r.name), r.typ, n(r.laenge, 3), n(r.schraeg, 3), n(r.dh, 2), n(r.flaeche, 2), n(r.umfang, 3), n(r.unsich, 3), q(r.ll.map(p => p ? `${p[0].toFixed(8)} ${p[1].toFixed(8)}` : '').join(' | ')), q(r.hs.map(h => n(h, 2)).join(' | '))].join(sep))).join('\r\n');
+  const geo = rows().some(r => r.ll.some(Boolean));
+  const pt = (r, i) => r.ll[i] ? `${r.ll[i][0].toFixed(8)} ${r.ll[i][1].toFixed(8)}` : `${r.W[i][0].toFixed(3)} ${(-r.W[i][1]).toFixed(3)}`;
+  return [`Name;Typ;Länge waagerecht [m];Länge schräg [m];Höhenunterschied [m];Fläche [m²];Umfang [m];Unsicherheit 95 %;${geo ? 'Punkte (Breite/Länge)' : 'Punkte (lokal Ost/Nord [m], nicht georeferenziert)'};Punkthöhen ${hRef()} [m]`].concat(rows().map(r => [q(r.name), r.typ, n(r.laenge, 3), n(r.schraeg, 3), n(r.dh, 2), n(r.flaeche, 2), n(r.umfang, 3), n(r.unsich, 3), q(r.W.map((_, i) => pt(r, i)).join(' | ')), q(r.hs.map(h => n(h, 2)).join(' | '))].join(sep))).join('\r\n');
 }
 function geojson() {
   return JSON.stringify({ type: 'FeatureCollection', features: rows().map(r => {
-    const c = r.ll.map((p, i) => p ? (r.hs.length ? [+p[1].toFixed(9), +p[0].toFixed(9), +r.hs[i].toFixed(3)] : [+p[1].toFixed(9), +p[0].toFixed(9)]) : [0, 0]);
+    // ohne GPS: lokale Koordinaten in Metern (Ost, Nord), gekennzeichnet in den Eigenschaften
+    const c = r.ll.map((p, i) => { const xy = p ? [+p[1].toFixed(9), +p[0].toFixed(9)] : [+r.W[i][0].toFixed(3), +(-r.W[i][1]).toFixed(3)]; return r.hs.length ? [...xy, +r.hs[i].toFixed(3)] : xy; });
     const geometry = r.ms.type === 'point' ? { type: 'Point', coordinates: c[0] } : r.ms.type === 'area' ? { type: 'Polygon', coordinates: [[...c, c[0]]] } : { type: 'LineString', coordinates: c };
     const style = r.ms.type === 'point' ? { 'marker-color': r.ms.color } : { stroke: r.ms.color, 'stroke-width': 2.5, ...(r.ms.type === 'area' ? { fill: r.ms.color, 'fill-opacity': +(r.ms.alpha ?? ALPHA0).toFixed(2) } : {}) };
-    return { type: 'Feature', geometry, properties: { name: r.name, typ: r.typ, laenge_m: r.laenge, flaeche_m2: r.flaeche, umfang_m: r.umfang, unsicherheit_95_m: r.unsich, ...style } };
+    return { type: 'Feature', geometry, properties: { name: r.name, typ: r.typ, laenge_m: r.laenge, flaeche_m2: r.flaeche, umfang_m: r.umfang, unsicherheit_95_m: r.unsich, ...(r.ll.some(Boolean) ? {} : { koordinaten: 'lokal in m (Ost, Nord), nicht georeferenziert' }), ...style } };
   }) }, null, 1);
 }
 let dlNs;
@@ -2154,6 +2363,7 @@ function drawScaleArrow(x, y, k, p, maxPx, rot = 0) {
   ctx.fillStyle = '#14181c'; ctx.font = `500 ${13 * k}px Barlow,sans-serif`; ctx.textBaseline = 'top';
   ctx.textAlign = 'left'; ctx.fillText('0', x, y + 12 * k); ctx.textAlign = 'right'; ctx.fillText(`${fmt(L, L < 1 ? 2 : 0)} m`, x + w, y + 12 * k);
   const ax = x + w + 40 * k, ay = y - 22 * k;
+  if (!S.images.some(m => m.hasGps)) { ctx.font = `500 ${12 * k}px Barlow,sans-serif`; ctx.textAlign = 'center'; ctx.fillText('Nord unbekannt', ax, ay + 4 * k); ctx.fillText('(ohne GPS)', ax, ay + 19 * k); return; }
   ctx.save(); ctx.translate(ax, ay); ctx.rotate(rot);
   ctx.beginPath(); ctx.moveTo(0, -16 * k); ctx.lineTo(9 * k, 14 * k); ctx.lineTo(0, 8 * k); ctx.lineTo(-9 * k, 14 * k); ctx.closePath(); ctx.fillStyle = '#14181c'; ctx.fill(); ctx.restore();
   ctx.font = `700 ${14 * k}px "Barlow Semi Condensed",sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'top'; ctx.fillText('N', ax, ay + 18 * k);
@@ -2610,7 +2820,7 @@ $('#pName').addEventListener('change', () => { try { localStorage.setItem('da-ti
 try { const l = localStorage.getItem('da-len'); if (l) $('#barLen').value = l; const c = localStorage.getItem('da-col'); if (c) { $('#barColor').value = c; $('#barCustom').hidden = c !== 'custom'; } } catch (e) { }
 new ResizeObserver(resize).observe($('#stage'));
 resize(); setTool('pan'); refresh();
-window.__DA = S; window.__DAdbg = { calGeom, camH, terrainModel, tieHeights, smoothHeights, scanImage, scanBars, detectBar, solve, applyT, async ground(id, u, v) { const m = imgById(id), r = await stereoHeight(m, u, v), p = { i: id, u, v, h: r ? r.h : undefined, hs: r ? r.s : undefined }; return { P: ptG(p), h: r ? r.h : ptH(p).h, s: r ? r.s : NaN, n: r ? r.n : 0 }; } };
+window.__DA = S; window.__DAdbg = { toW, w2s, cal: () => CAL, cwh: () => [CW, CH], openCal, info, viewAt, draw, setRot, fitView, calFit, calDraw, projectJson, csv, geojson, resolveOnly, makeHGrid, pruneBlunders, pairResiduals, checkAutoBars, components2, terrainSolve: () => terrainSolve(), calGeom, camH, terrainModel, tieHeights, smoothHeights, scanImage, scanBars, detectBar, solve, applyT, async ground(id, u, v) { const m = imgById(id), r = await pointHeight(m, u, v), p = { i: id, u, v, h: r ? r.h : undefined, hs: r ? r.s : undefined }; return { P: ptG(p), h: r ? r.h : ptH(p).h, s: r ? r.s : NaN, n: r ? r.n : 0 }; } };
 }
 </script>
 </body>

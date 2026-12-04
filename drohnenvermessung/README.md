@@ -23,6 +23,17 @@ Web-App zum Vermessen von Luftbildern einer DJI Mini 5 (Pro). Läuft komplett im
    - Karte drehen: Knöpfe oben rechts (90° links/rechts, Taste R bzw. Umschalt+R), frei um 360° mit dem Regler „Drehung“ unten links, durch Ziehen am Nordpfeil, mit Umschalt + Mausrad oder mit zwei Fingern. Klick auf den Nordpfeil stellt Norden wieder nach oben. Der Lageplan wird in der gedrehten Ausrichtung exportiert (mit passendem Nordpfeil); die Drehung wird im Projekt gespeichert.
 5. **Exportieren**: Lageplan (JPG), Einzelfotos mit Einzeichnungen (GPS-Daten bleiben erhalten), Bericht (HTML, druckbar als PDF), CSV, GeoJSON (mit Farben und Höhen), Projektdatei; optional als ZIP.
 
+## Bilder ohne GPS (z. B. weitergeleitete oder verkleinerte Fotos)
+
+- Fehlen GPS und Flughöhe, werden die Bilder nur über ihre Bildmerkmale zusammengesetzt. Die Karte ist dann nicht eingenordet, und es gibt keine geografischen Koordinaten.
+- Als Maßstab eignen sich bekannte Kanten, z. B. PV-Module laut Datenblatt (Werkzeug „Maßstab“, Länge eingeben). Nur Kanten nehmen, die waagerecht liegen: Auf einem geneigten Dach sind das die Kanten parallel zum First. Die Kante in Gefällerichtung erscheint im Luftbild um den Kosinus der Dachneigung verkürzt.
+- Bei Modulen von Außenkante zu Außenkante messen, bei mehreren Modulen in einer Reihe über die ganze Reihe (genauer).
+- Mehrere Maßstäbe in verschiedenen Bildern verwenden: Sie werden mit ihrer gemessenen Höhe (Stereo) gemeinsam ausgewertet; ein einzelner Ausreißer wird überstimmt.
+- Höhen werden relativ zum mittleren Boden angegeben, Koordinaten lokal in Metern (Ost/Nord der Ausgangslage, nicht eingenordet). CSV und GeoJSON kennzeichnen das.
+- Gemessen wird immer in dem Foto, das an der Klickstelle in der Karte zu sehen ist. Erst wenn die Höhen der Messpunkte berechnet sind (wenige Sekunden), ist der Wert endgültig.
+- An Dachkanten und auf PV-Modulreihen (sich wiederholendes Muster) kann die Stereo-Höhe eines einzelnen Punkts um einige Dezimeter danebenliegen. Kurze Strecken (1–2 m) weichen dann um einige Prozent ab. Bei längeren Strecken fällt das kaum ins Gewicht.
+- Mit Original-Fotos (mit GPS und Flughöhe) sind Lage und Höhen deutlich stabiler.
+
 ## Projekte speichern
 
 - **Speichern** (oder Strg+S): Das Projekt wird mit Name, Maßstäben, Verknüpfungen, Messungen und den Fotos im Browser gespeichert (IndexedDB). Neben dem Projektnamen steht, ob ungespeicherte Änderungen vorliegen.
