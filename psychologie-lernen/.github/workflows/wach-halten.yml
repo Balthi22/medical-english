@@ -11,5 +11,5 @@ jobs:
     steps:
       - name: Supabase anfragen
         run: |
-          curl -fsS "SB_URL_HIER_EINTRAGEN/rest/v1/profiles?select=key&limit=1" \
-            -H "apikey: SB_KEY_HIER_EINTRAGEN"
+          curl -fsS "https://lwyvwambfjbosovbuvls.supabase.co/rest/v1/profiles?select=key&limit=1" \
+            -H "apikey: sb_publishable_Ainhc8SUoJJkSclp-C8row_AXAFrmyI"

@@ -636,7 +636,7 @@ const isNow=it=>T(it.t).year==="now",isFocus=it=>!HASNOW||isNow(it);
 /* ---------- Online-Speicher (Supabase) ----------
    SB_URL und SB_KEY eintragen (Project URL und anon/publishable key aus Supabase).
    Leer = alles bleibt nur in diesem Browser. */
-const SB_URL="",SB_KEY="";
+const SB_URL="https://lwyvwambfjbosovbuvls.supabase.co",SB_KEY="sb_publishable_Ainhc8SUoJJkSclp-C8row_AXAFrmyI";
 function makeSummary(d){const t=timeOf(d),src=t.days,days={};
   for(let i=0;i<8;i++){const k=dayKey(Date.now()-i*DAY);if(src[k])days[k]=num(src[k])}
   const its=d.items&&typeof d.items==="object"?d.items:{},nowIt=ITEMS.filter(isFocus);let s=0;nowIt.forEach(i=>{const r=its[i.id];if(r&&typeof r==="object")s+=Math.min(num(r.b),4)/4});
